@@ -41,6 +41,10 @@ test("public metadata, crawler responses and 404 status", async () => {
       .get("content-security-policy")
       .includes("frame-ancestors 'none'"),
   );
+  assert.match(
+    home.headers.get("content-security-policy"),
+    /frame-src [^;]*https:\/\/www\.youtube-nocookie\.com/,
+  );
   assert.equal(home.headers.get("x-powered-by"), null);
   assert.match(
     await (await get("/robots.txt")).text(),

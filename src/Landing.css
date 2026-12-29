@@ -14,8 +14,7 @@
 }
 .mast .wrap,
 .navigation,
-.actions,
-.partners > div {
+.actions {
   display: flex;
   align-items: center;
   gap: 1.3vw;
@@ -223,41 +222,6 @@
   bottom: 6%;
   left: 10%;
 }
-.partners {
-  text-align: center;
-  padding: 32px 0 37px;
-}
-.partners small {
-  font-size: 14px;
-  font-weight: 510;
-  margin: 0 0 22px;
-}
-.partners > div {
-  justify-content: space-around;
-  flex-wrap: wrap;
-}
-.partners button {
-  font-size: clamp(15px, 1.55vw, 24px);
-  color: #43516a;
-  letter-spacing: -0.045em;
-  font-weight: 690;
-}
-.partners button:first-child,
-.partners button:last-child {
-  font-family: Georgia, serif;
-  font-size: clamp(15px, 1.38vw, 21px);
-}
-.partners img {
-  width: 32px;
-  filter: grayscale(1);
-  opacity: 0.8;
-}
-.partners button:hover img {
-  filter: none;
-}
-.band {
-  background: #f6f9ff;
-}
 .block,
 .closing {
   padding: 80px 0;
@@ -269,13 +233,11 @@
   letter-spacing: -0.05em;
   margin-bottom: 38px;
 }
-.categories,
 .steps {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
 }
-.categories button,
 .steps > div {
   display: flex;
   flex-direction: column;
@@ -287,13 +249,6 @@
   border-radius: 18px;
   gap: 0;
 }
-.categories button:hover {
-  border-color: #95b8ff;
-}
-.categories i {
-  width: 44px;
-  height: 44px;
-}
 .site h3 {
   font-size: 20px;
   margin: 20px 0 0;
@@ -304,7 +259,6 @@
   font-weight: 400;
   margin-bottom: 20px;
 }
-.categories button > svg,
 .steps button {
   margin-top: auto;
   color: var(--blue);
@@ -359,9 +313,6 @@
     padding: 12px;
     gap: 6px;
   }
-  .categories {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 @media (max-width: 850px) {
   .hero {
@@ -386,10 +337,6 @@
   }
   .steps > div {
     padding: 12px;
-  }
-  .partners > div {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 @media (max-width: 570px) {
@@ -450,16 +397,6 @@
   }
   .pin1 {
     right: 0;
-  }
-  .partners > div,
-  .categories {
-    grid-template-columns: 1fr 1fr;
-  }
-  .categories {
-    grid-template-columns: 1fr;
-  }
-  .partners small {
-    line-height: 1.6;
   }
   .site footer {
     justify-content: center;

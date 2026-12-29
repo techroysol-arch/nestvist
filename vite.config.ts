@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
         server.middlewares.use("/api", api);
         server.middlewares.use((req, res, next) => {
           if (
-            req.url?.split("?")[0] !== "/" &&
+            !["/", "/terms.html", "/privacy.html"].includes(req.url?.split("?")[0] ?? "") &&
             req.headers.accept?.includes("text/html")
           )
             return notFound(req, res);

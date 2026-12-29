@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { FILM_ID, youtubeId } from "./src/film.js";
+// The film section shifts every later section by one.
+const shift = FILM_ID ? 1 : 0;
 test("dashboard", async ({ page: p }) => {
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto("http://127.0.0.1:5173/#Dashboard");
@@ -58,7 +61,9 @@ test("public home", async ({ page: p }) => {
 test("full screen landing sections", async ({ page }) => {
   await page.goto("http://127.0.0.1:5173/");
   const panels = page.locator(".scene");
-  await expect(panels).toHaveCount(13);
+  await expect(panels).toHaveCount(11 + shift);
+  await expect(page.locator(".scene-nav button")).toHaveCount(11 + shift);
+  await expect(page.getByRole("heading", {name:/^(Where could you go\?|Explore by category)$/})).toHaveCount(0);
   await page.locator(".scroll-cue").click();
   await expect(page.locator(".scene-nav button").nth(1)).toHaveAttribute(
     "aria-current",
@@ -68,7 +73,7 @@ test("full screen landing sections", async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.evaluate(() => document.fonts.ready);
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 11 + shift; i++) {
       const panel = panels.nth(i);
       await panel.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
       await expect
@@ -77,7 +82,7 @@ test("full screen landing sections", async ({ page }) => {
         )
         .toBeLessThan(0.5);
       await expect(panel).toHaveCSS("--in", "0.0000");
-      if (i === 6) {
+      if (i === 5 + shift) {
         const samples = await panel.evaluate((el) => {
           const ship = el.querySelector(".spacecraft");
           const text = el.querySelector("blockquote").getBoundingClientRect();
@@ -136,14 +141,22 @@ test("wordmark in header, how it works and footer", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "How NESVIST works" }),
   ).toBeVisible();
-  await expect(page.locator(".wordmark")).toHaveCount(3);
+  const footer = page.locator("footer");
+  await expect(footer.getByText("ema@nesvist.com")).toHaveAttribute("href", "mailto:ema@nesvist.com");
+  for (const name of ["LinkedIn", "Facebook", "Instagram"]) {
+    await expect(footer.getByRole("link", { name })).toHaveAttribute(
+      "href", `https://www.${name.toLowerCase()}.com/nesvist.com`,
+    );
+  }
+  await expect(page.locator(".wordmark")).toHaveCount(3 + shift);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.evaluate(() => document.fonts.ready);
-    for (const selector of [".mast", "#how h2", "footer"]) {
+    for (const selector of [".mast", "#how h2", ...(FILM_ID ? [".vista h2"] : []), "footer"]) {
       const area = page.locator(selector);
       const logo = area.locator(".wordmark");
       await expect(logo).toBeVisible();
+      await expect(logo).toHaveCSS("filter", "none");
       await logo.evaluate((img) => img.decode());
       await area.screenshot({ path: "/tmp/nv" + width + selector + ".png" });
     }
@@ -174,11 +187,11 @@ test("landing illustrations respond to motion preferences", async ({
 }) => {
   await page.goto("http://127.0.0.1:5173/");
   const art = page.locator(".orbit-art");
-  await expect(art).toHaveCount(5);
+  await expect(art).toHaveCount(3);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const i of [1, 4, 7, 11, 12]) {
-      const panel = page.locator(".scene").nth(i);
+    for (const i of [1, 9, 10]) {
+      const panel = page.locator(".scene").nth(i + shift);
       await panel.evaluate((el) => el.scrollIntoView());
       await expect(panel).toHaveAttribute("data-visible", "");
       await expect(panel.locator(".art-ring span").last()).toHaveCSS(
@@ -629,4 +642,58 @@ test("new stories, globe, video and comparisons", async ({ page }) => {
     .toBeGreaterThan(0);
   await select("tour");
   await expect.poll(() => video.evaluate((v) => v.paused)).toBeTruthy();
+});
+
+test("YouTube links are read in every common form", () => {
+  for (const link of [
+    "https://youtu.be/abc_DEF-123?si=x",
+    "https://www.youtube.com/watch?app=desktop&v=abc_DEF-123&t=4s",
+    "https://youtube.com/shorts/abc_DEF-123",
+    "https://www.youtube.com/embed/abc_DEF-123",
+  ])
+    expect(youtubeId(link)).toBe("abc_DEF-123");
+  expect(youtubeId("")).toBe("");
+});
+test("story film loads YouTube only after play", async ({ page }) => {
+  test.skip(!FILM_ID, "no YouTube link yet");
+  const requests = [];
+  await page.route(/youtube/, (route) => {
+    requests.push(route.request().url());
+    return route.fulfill({ contentType: "text/html", body: "player" });
+  });
+  await page.goto("http://127.0.0.1:5173/");
+  const vista = page.locator(".vista");
+  for (const [width, height] of [
+    [1440, 844],
+    [390, 844],
+    [1280, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await vista.evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+    await vista.locator(".vista-player img").evaluate((img) => img.decode());
+    await page.screenshot({ path: "/tmp/vista" + width + ".png" });
+    await expect(vista.locator("h2")).toHaveCSS("text-align", "center");
+    expect((await vista.boundingBox()).height).toBeLessThanOrEqual(height + 1);
+    expect(
+      await vista.evaluate((e) => e.scrollWidth <= e.clientWidth),
+    ).toBeTruthy();
+  }
+  expect(requests).toEqual([]);
+  await vista.getByRole("button").click();
+  await expect(vista.locator("iframe")).toHaveAttribute(
+    "src",
+    new RegExp("youtube-nocookie.com/embed/" + FILM_ID),
+  );
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+});
+
+test("footer legal pages and social icons", async ({ page }) => {
+  await page.goto("http://127.0.0.1:5173/");
+  const footer = page.locator("footer");
+  await expect(footer.locator(".social-links svg")).toHaveCount(3);
+  for (const name of ["Terms and Conditions", "Privacy Policy"]) {
+    await footer.getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    await page.getByText("Back to home").click();
+  }
 });

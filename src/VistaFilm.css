@@ -1,0 +1,145 @@
+.story.vista {
+  overflow: clip;
+  --ocean: #1756cc;
+  color: #081b43;
+  background: radial-gradient(ellipse at 50% 105%, #91c6ff, #e5f1ff 48%, #fbfdff 85%);
+  padding: 6dvh 0;
+}
+.story.vista::before,
+.story.vista::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.story.vista::before {
+  inset: 0;
+  background:
+    radial-gradient(circle, #216aff66 .7px, transparent 1px) 0 0 / 143px 103px,
+    radial-gradient(circle, #1580ff55 1px, transparent 1.6px) 32px 51px / 237px 179px,
+    radial-gradient(circle, #174ea644 .5px, transparent 1px) 15px 0 / 81px 91px;
+  mask-image: linear-gradient(90deg, black, transparent 44% 56%, black);
+}
+.story.vista::after {
+  width: 100%;
+  height: 65%;
+  top: 82%;
+  border-radius: 50% 50% 0 0 / 26% 26% 0 0;
+  left: 0;
+  background: linear-gradient(#ebf6ff, #fff 24%);
+  box-shadow: 0 -1px 2px #fff, 0 -5px 20px #ffffffaa, 0 -24px 80px #216aff33;
+}
+.vista-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--ocean);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .26em;
+  margin-bottom: 1.8dvh;
+}
+.vista-label::before,
+.vista-label::after {
+  content: "";
+  width: 54px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #428aff);
+}
+.vista-label::after { rotate: 180deg; }
+.site .story.vista h2 {
+  font-size: clamp(40px, min(5.5vw, 8.5dvh), 92px);
+  text-align: center;
+  margin: 0 0 1.8dvh;
+}
+.story.vista h2 .wordmark {
+  width: 3.95em;
+  height: auto;
+  vertical-align: baseline;
+}
+.story.vista .wrap p {
+  color: #455977;
+  font-size: clamp(16px, 1.3vw, 21px);
+  line-height: 1.5;
+  text-align: center;
+  max-width: 59ch;
+  margin: auto;
+  text-wrap: balance;
+}
+.vista-player {
+  position: relative;
+  width: min(100%, 1100px, 94dvh);
+  aspect-ratio: 16 / 9;
+  margin: 4dvh auto 0;
+  border-radius: clamp(16px, 2vw, 30px);
+  overflow: hidden;
+  background: #02081e;
+  box-shadow: 0 0 0 1px #c1d9ff, 0 0 0 6px #ffffff99, 0 30px 65px #10387940;
+}
+.vista-player iframe,
+.vista-player button,
+.vista-player img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+}
+.vista-player button {
+  cursor: pointer;
+  background: transparent;
+  color: white;
+}
+.vista-player button:focus-visible {
+  outline: 3px solid #8edaff;
+  outline-offset: -3px;
+  z-index: 1;
+}
+.vista-player img { object-fit: cover; }
+.vista-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: clamp(54px, 9dvh, 94px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg,#ffffff55,#ffffff0d);
+  border: 1px solid #ffffffaa;
+  box-shadow: 0 0 0 9px #ffffff10, 0 10px 38px #06133388;
+  backdrop-filter: blur(12px);
+}
+.vista-play svg {
+  width: 34%;
+  height: 34%;
+  margin-left: 6%;
+  fill: currentColor;
+}
+.vista-caption, .vista-time {
+  position: absolute;
+  bottom: 5%;
+  font-size: clamp(12px, 1vw, 16px);
+  font-weight: 550;
+  text-shadow: 0 1px 5px black;
+}
+.vista-caption { left: 4%; }
+.vista-time { right: 4%; font-variant-numeric: tabular-nums; }
+@media (max-width: 650px) {
+  .story.vista h2 .wordmark { display: block; margin: .2em auto 0; }
+  .site .story.vista h2 { font-size: 12vw; }
+  .vista-play { width: 48px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vista-player {
+    transform: translateY(calc(var(--in, 0) * 54px));
+  }
+  .vista-player img, .vista-play { transition: scale .65s ease; }
+  .vista-player button:hover img { scale: 1.04; }
+  .vista-player button:hover .vista-play { scale: 1.1; }
+}

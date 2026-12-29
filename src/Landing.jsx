@@ -8,13 +8,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowLeft,
+  ArrowUp,
+  Mail,
   Check,
   CirclePlay,
   Sparkles,
   GraduationCap,
-  BriefcaseBusiness,
-  HandCoins,
-  Award,
   Menu,
   X,
   FilePenLine,
@@ -22,15 +21,14 @@ import {
   Plane,
   ChevronDown,
   UsersRound,
-  Globe2,
-  MapPin,
-  Compass,
   Search,
   BadgeCheck,
   Send,
   Bookmark,
 } from "lucide-react";
 import Spacecraft from "./Spacecraft";
+import VistaFilm from "./VistaFilm";
+import { FILM_ID } from "./film";
 import "./Landing.css";
 import "./Scenes.css";
 import "./Faq.css";
@@ -46,15 +44,15 @@ import {
   Beyond,
 } from "./Stories";
 
+const copyrightYear = new Date().getFullYear();
 const scenes = [
   "Welcome",
+  ...(FILM_ID ? ["Our story"] : []),
   "How it works",
   "AI copilot video",
   "Your next yes",
-  "Organizations",
   "Around the world",
   "Our mission",
-  "Categories",
   "Hidden opportunities",
   "Before and after",
   "Audacity",
@@ -106,24 +104,6 @@ function useScenes(onGuideScroll) {
   return root;
 }
 
-const categories = [
-  [
-    GraduationCap,
-    "Scholarships",
-    "Find funding for your next degree or research project.",
-  ],
-  [
-    BriefcaseBusiness,
-    "Jobs & Internships",
-    "Explore global internships, remote roles and graduate jobs.",
-  ],
-  [
-    HandCoins,
-    "Grants & Funding",
-    "Find grants and accelerators for your startup.",
-  ],
-  [Award, "Fellowships", "Join leadership and exchange programmes abroad."],
-];
 const faq = [
   [
     UsersRound,
@@ -682,7 +662,7 @@ export default function Landing({
               <button
                 onClick={() => {
                   open(false);
-                  jump(2);
+                  jump(scenes.indexOf("AI copilot video"));
                 }}
               >
                 Watch demo
@@ -749,6 +729,7 @@ export default function Landing({
           Scroll to explore <ChevronDown />
         </button>
       </div>
+      {FILM_ID && <VistaFilm id={FILM_ID} Brand={Brand} />}
       <AiGuide
         launch={launch}
         go={go}
@@ -762,37 +743,6 @@ export default function Landing({
       />
       <CopilotFilm />
       <NextYes />
-      <div className="scene organizations">
-        <div className="partners wrap">
-          <OrbitArt variant="world-art">
-            <div className="art-main">
-              <Globe2 />
-            </div>
-            <div className="art-badge">
-              <MapPin />
-            </div>
-          </OrbitArt>
-          <h2>Where could you go?</h2>
-          <small>
-            Explore example opportunities from leading organizations worldwide
-          </small>
-          <div>
-            {[
-              ["ox.ac.uk", "University of Oxford"],
-              ["google.com", "Google"],
-              ["spotify.com", "Spotify"],
-              ["mit.edu", "MIT"],
-              ["stripe.com", "Stripe"],
-              ["un.org", "United Nations"],
-            ].map(([d, t]) => (
-              <button key={t} onClick={() => go(1, t)}>
-                <img src={"/" + d + ".png"} alt="" />
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
       <WorldTour />
       <div className="scene universe">
         <div className="stars" aria-hidden="true" />
@@ -803,35 +753,6 @@ export default function Landing({
           “A child who doesn’t know that spaceships exist{" "}
           <span>can’t dream of becoming an astronaut.”</span>
         </blockquote>
-      </div>
-      <div className="scene band">
-        <div className="wrap block">
-          <OrbitArt variant="explore-art">
-            <div className="art-main">
-              <Compass />
-            </div>
-            <div className="art-badge">
-              <Search />
-            </div>
-          </OrbitArt>
-          <h2>Explore by category</h2>
-          <div className="categories">
-            {categories.map(([Icon, title, text], i) => (
-              <button
-                key={title}
-                className={"color" + i}
-                onClick={() => go(i + 2)}
-              >
-                <i>
-                  <Icon />
-                </i>
-                <h3>{title}</h3>
-                <p>{text}</p>
-                <ArrowRight />
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
       <Beyond />
       <Compare />
@@ -851,19 +772,57 @@ export default function Landing({
           </h2>
           {cta}
         </div>
-        <footer className="wrap">
-          <Brand />
-          {how}
-          {launch ? (
-            <button onClick={() => jump(0)}>Back to top</button>
-          ) : (
-            <button onClick={() => go(0)}>Dashboard</button>
-          )}
-          {launch ? (
-            <button onClick={() => jump(scenes.indexOf("FAQs"))}>FAQs</button>
-          ) : (
-            <button onClick={() => go(14)}>Help & Support</button>
-          )}
+        <footer className="site-footer">
+          <div className="wrap">
+            <div className="footer-grid">
+              <div className="footer-intro">
+                <Brand />
+                <p>Discover global opportunities and apply with guidance from NESVIST AI.</p>
+              </div>
+              <div>
+                <h3>Explore</h3>
+                {how}
+                {FILM_ID && <button onClick={() => jump(scenes.indexOf("Our story"))}>Our story</button>}
+                <button onClick={() => jump(scenes.indexOf("FAQs"))}>FAQs</button>
+                {!launch && <button onClick={() => go(0)}>Dashboard</button>}
+              </div>
+              <div>
+                <h3>Follow us</h3>
+                <div className="social-links">
+                  <a aria-label="LinkedIn" href="https://www.linkedin.com/nesvist.com" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2M5 9v10h3V9zm1.5-5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6M10 9v10h3v-5.3c0-3 4-3.4 4 0V19h3v-6.2c0-4.8-5-5-7-2.5V9z" fillRule="evenodd"/>
+                    </svg>
+                  </a>
+                  <a aria-label="Facebook" href="https://www.facebook.com/nesvist.com" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M23 12a11 11 0 1 0-12.7 10.87V15H7.5v-3h2.8V9.6c0-2.8 1.7-4.4 4.3-4.4 1.2 0 2.4.2 2.4.2v2.8h-1.5c-1.4 0-1.8.8-1.8 1.7V12h3.1l-.5 3h-2.6v7.87A11 11 0 0 0 23 12"/>
+                    </svg>
+                  </a>
+                  <a aria-label="Instagram" href="https://www.instagram.com/nesvist.com" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <rect x="2" y="2" width="20" height="20" rx="6"/>
+                      <circle cx="12" cy="12" r="4.6"/>
+                      <circle cx="18" cy="6" r="1.3" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </a>
+                </div>
+              </div>
+              <div className="footer-contact">
+                <h3>Contact us</h3>
+                <a href="mailto:ema@nesvist.com"><Mail />ema@nesvist.com</a>
+                {!launch && <button onClick={() => go(14)}>Help &amp; Support</button>}
+              </div>
+            </div>
+            <div className="footer-base">
+              <span>© {copyrightYear} NESVIST. All rights reserved.</span>
+              <div className="legal-links">
+                <a href="/terms.html">Terms and Conditions</a>
+                <a href="/privacy.html">Privacy Policy</a>
+              </div>
+              <button onClick={() => jump(0)}>Back to top <ArrowUp /></button>
+            </div>
+          </div>
         </footer>
       </div>
     </div>

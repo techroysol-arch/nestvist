@@ -103,13 +103,6 @@
   height: 55%;
   stroke-width: 3;
 }
-.world-art .art-badge svg {
-  fill: #96dbff;
-}
-.explore-art .art-main svg {
-  fill: #97dcff40;
-  stroke-width: 1.6;
-}
 .plan-art .art-main {
   width: 8.5em;
   left: 2.3em;
@@ -161,12 +154,6 @@
   .orbit-art:not(.faq-art) {
     font-size: clamp(5px, 1.6vw, 9px);
   }
-  .partners small {
-    margin-bottom: 3vh;
-  }
-  .partners button {
-    min-height: 14vh;
-  }
   .scene:has(.orbit-art) .block h2 {
     margin-bottom: 26px;
   }
@@ -205,9 +192,6 @@
   }
   .faq:before {
     animation: dot-drift 12s linear infinite;
-  }
-  .explore-art .art-main svg {
-    animation: orient 6s infinite ease-in-out;
   }
   .plan-art .art-main span {
     animation: write-line 4s ease-in-out infinite;
@@ -285,21 +269,6 @@
   @keyframes dot-drift {
     to {
       background-position: 22px 22px;
-    }
-  }
-  @keyframes orient {
-    0%,
-    100% {
-      rotate: -18deg;
-    }
-    36% {
-      rotate: 55deg;
-    }
-    58% {
-      rotate: 9deg;
-    }
-    72% {
-      rotate: 24deg;
     }
   }
   @keyframes write-line {
