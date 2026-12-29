@@ -59,6 +59,7 @@ export default function Dashboard({
   show,
   logo,
   bookmark,
+  categoryPages,
   cats,
   format,
   report,
@@ -154,7 +155,7 @@ export default function Dashboard({
                 <button
                   className="category-pill"
                   aria-label={o.type === 1 ? "Jobs" : cats[o.type]}
-                  onClick={() => go(o.type + 2)}
+                  onClick={() => go(categoryPages[o.type])}
                 >
                   {o.kind || cats[o.type]}
                 </button>
@@ -249,8 +250,8 @@ export default function Dashboard({
               Interests<button onClick={edit}>Update</button>
             </div>
             <div>
-              <progress max="4" value={goals.length} />
-              {goals.length}/4
+              <progress max={cats.length} value={goals.length} />
+              {goals.length}/{cats.length}
             </div>
           </div>
         </div>

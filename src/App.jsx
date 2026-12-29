@@ -1,12 +1,17 @@
-import { useState, useEffect } from "react";
+import { cloud, sessionHeaders, vault } from "./cloud";
+import CloudLogin from "./CloudLogin";
+import { rows } from "./examples";
+import { useState, useEffect, useCallback } from "react";
 import {
   LayoutDashboard,
   Compass,
   GraduationCap,
   BriefcaseBusiness,
   HandCoins,
+  HandHeart,
   Award,
   FileText,
+  FilePenLine,
   Bookmark,
   CalendarDays,
   Sparkles,
@@ -32,8 +37,12 @@ import {
   MessagesSquare,
 } from "lucide-react";
 import "./App.css";
+import CvWriter from "./Cv";
 import Dashboard from "./Dashboard";
+import Courage from "./Courage";
+import Provider from "./Provider";
 import Landing from "./Landing";
+import { ManageListings, Share } from "./Share";
 import { Traffic } from "./Traffic";
 import { usePage } from "./usePage";
 const nav = [
@@ -53,6 +62,13 @@ const nav = [
   "Settings",
   "Help & Support",
   "Administration",
+  "CV Writer",
+  "Share an Opportunity",
+  "Global Internships",
+];
+// Sidebar order. Page numbers above stay fixed.
+const menuOrder = [
+  0, 1, 2, 3, 18, 4, 5, 17, 6, 7, 8, 9, 16, 10, 11, 12, 13, 14, 15,
 ];
 const icons = [
   LayoutDashboard,
@@ -71,8 +87,13 @@ const icons = [
   Settings,
   CircleHelp,
   Shield,
+  FilePenLine,
+  HandHeart,
+  Globe2,
 ];
-const cats = ["Scholarship", "Job", "Grant", "Fellowship"],
+const categoryPages = [2, 3, 4, 5, 18];
+const categoryNames = categoryPages.map((i) => nav[i]);
+const cats = ["Scholarship", "Job", "Grant", "Fellowship", "Internship"],
   statuses = [
     "Preparing",
     "Applied",
@@ -113,11 +134,56 @@ const format = (
     ? new Date(date).toLocaleDateString("en-US", options)
     : "See provider for deadline";
 const byDate = (a, b) => (a.date || 9e15) - (b.date || 9e15);
+function reload() {
+  location.hash = "Dashboard";
+  location.reload();
+}
+let googleReady;
+function loadGoogle(clientId, report) {
+  if (!googleReady)
+    googleReady = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.onload = () => {
+        const id = window.google?.accounts?.id;
+        if (!id) return reject(Error("Google unavailable"));
+        id.initialize({
+          client_id: clientId,
+          callback: async ({ credential }) => {
+            try {
+              await api("google", { credential });
+              reload();
+            } catch (e) {
+              report(e.message);
+            }
+          },
+        });
+        resolve(id);
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(Error("Google unavailable"));
+      };
+      document.head.append(script);
+    }).catch((e) => {
+      googleReady = null;
+      throw e;
+    });
+  return googleReady;
+}
 async function api(a, data = {}) {
+  if (cloud && a === "logout") {
+    const { error } = await cloud.auth.signOut({ scope: "local" });
+    if (error) throw error;
+  }
   const body = JSON.stringify(data);
   const r = await fetch("/api/" + a, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    signal: a === "load" ? AbortSignal.timeout(15000) : undefined,
+    headers: {
+      "Content-Type": "application/json",
+      ...(await sessionHeaders()),
+    },
     body,
     // Lets small saves outlive a reload. Browsers cap these at 64 KB in total.
     keepalive: a === "save" && new Blob([body]).size < 30000,
@@ -190,6 +256,7 @@ async function squarePhoto(file) {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 function App() {
+  const [working, work] = useState(false);
   const [collapsed, collapse] = useState(false),
     [stage, filterStage] = useState(-1);
   const [now, tick] = useState(Date.now);
@@ -221,11 +288,17 @@ function App() {
   useEffect(() => {
     api("load")
       .then((v) => {
+        if (cloud && location.search.includes("code="))
+          history.replaceState(null, "", "/");
+        if (v.authId && !location.hash) {
+          location.hash = "Dashboard";
+          route("#Dashboard");
+        }
         current = v.data;
         set(v);
         if (!v.data.profile && !v.user.startsWith("demo-")) show("profile");
       })
-      .catch((e) => error(e.message));
+      .catch(() => set({ offline: true }));
     window.onhashchange = () => {
       route(location.hash);
       show("");
@@ -244,31 +317,100 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    if (db?.google && ["signin", "signup"].includes(modal)) {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.onload = () => {
-        window.google.accounts.id.initialize({
-          client_id: db.google,
-          callback: (r) =>
-            api("google", r)
-              .then(reload)
-              .catch((e) => error(e.message)),
+    if (
+      !db?.google ||
+      !["signin", "signup", "forgot", "verify", "reset"].includes(modal)
+    )
+      return;
+    const container = document.getElementById("google");
+    if (!container) return;
+    let active = true;
+    loadGoogle(db.google, error)
+      .then((id) => {
+        if (!active) return;
+        container.replaceChildren();
+        id.renderButton(container, {
+          text: "continue_with",
+          size: "large",
+          shape: "pill",
+          width: Math.min(340, container.clientWidth),
         });
-        window.google.accounts.id.renderButton(
-          document.querySelector("#google"),
-          {},
-        );
-      };
-      document.head.append(script);
-    }
+      })
+      .catch(() => {
+        if (active)
+          container.textContent =
+            "Google sign-in could not load. Check your connection and reopen this window.";
+      });
+    return () => {
+      active = false;
+    };
   }, [modal, db?.google]);
-  function reload() {
-    location.hash = "Dashboard";
-    location.reload();
+  const {
+    page,
+    landing: isPublic,
+    missing,
+  } = usePage(hash, nav, Boolean(db && !db.offline));
+  const updateCredits = useCallback((credits) => {
+    set((old) =>
+      old.access ? { ...old, access: { ...old.access, credits } } : old,
+    );
+  }, []);
+  if (!db || db.offline) {
+    const retry = (
+      <section role="dialog" aria-label="Service unavailable">
+        <h2>We can’t connect to NESVIST</h2>
+        <p>
+          Sign-in and your dashboard are temporarily unavailable. Please try
+          again shortly.
+        </p>
+        <button className="primary" onClick={() => location.reload()}>
+          Retry connection
+        </button>
+        <button
+          onClick={() => {
+            show("");
+            location.hash = "welcome";
+          }}
+        >
+          Back to homepage
+        </button>
+      </section>
+    );
+    if (!isPublic)
+      return db ? <main>{retry}</main> : <center>Loading NESVIST…</center>;
+    const preview = rows.map(([title, org, domain], id) => ({
+      title,
+      org,
+      domain,
+      id,
+      reasons: [],
+      score: id === 0 ? 96 : id === 1 ? 94 : 91,
+    }));
+    const unavailable = () => {
+      open(false);
+      show("unavailable");
+    };
+    return (
+      <>
+        <Landing
+          {...{ Brand, hash, menu, open }}
+          demo
+          all={preview}
+          go={db ? unavailable : go}
+          show={db ? unavailable : show}
+        />
+        {modal && (
+          <div className="overlay">
+            {db ? (
+              retry
+            ) : (
+              <section role="status">Connecting to NESVIST…</section>
+            )}
+          </div>
+        )}
+      </>
+    );
   }
-  const { page, landing: isPublic, missing } = usePage(hash, nav, Boolean(db));
-  if (!db) return <center>{err || "Loading NESVIST…"}</center>;
   const { data, user, list, admin } = db,
     {
       profile = {},
@@ -318,8 +460,8 @@ function App() {
     busy(true);
     try {
       await queue;
-      const { list } = await api("match");
-      set((db) => ({ ...db, list }));
+      const { list, access } = await api("match");
+      set((db) => ({ ...db, list, access }));
       rank({});
     } finally {
       busy(false);
@@ -336,7 +478,51 @@ function App() {
         Number(goals.length > 0)),
   );
 
-  const all = list.map((o) => {
+  const { access, store } = db;
+  async function unlock(item) {
+    const cost = item && access.remaining ? 0 : 1;
+    if (cost && !access.credits) return show("credits");
+    work(true);
+    try {
+      await queue;
+      const result = await api(item ? "unlock" : "expand", {
+        cost,
+        id: item?.id,
+        limit: access.limit,
+      });
+      set((old) => ({ ...old, ...result }));
+      if (item) show(item);
+    } catch (e) {
+      error(e.message);
+    } finally {
+      work(false);
+    }
+  }
+  const allowance = access && (
+    <div className="allowance">
+      <span>
+        Top {access.limit} live matches · {access.remaining} free application
+        unlocks left
+      </span>
+      <button onClick={() => show("credits")}>
+        {access.credits} credits · Buy credits
+      </button>
+      {access.hidden > 0 && (
+        <button disabled={working} onClick={() => unlock()}>
+          Add {access.extra} match slots · 1 credit ({access.hidden} more
+          available)
+        </button>
+      )}
+    </div>
+  );
+  const all = list.map((listing) => {
+    const o = { ...listing };
+    if (!o.live && o.title === "Clarendon Scholarship") o.date = null;
+    if (o.live && typeof o.url === "string" && URL.canParse(o.url)) {
+      const url = new URL(o.url);
+      if (url.protocol === "https:" && !url.username && !url.password)
+        o.providerUrl = url.href;
+    }
     // Calendar days, so a deadline tomorrow is always one day away.
     const days = o.date
       ? Math.round(
@@ -344,9 +530,11 @@ function App() {
             new Date(now).setHours(0, 0, 0, 0)) /
             86400000,
         )
-      : Infinity;
+      : o.expires < now
+        ? -1
+        : Infinity;
     const reasons = [];
-    if (goals.includes(o.type)) reasons.push(nav[o.type + 2]);
+    if (goals.includes(o.type)) reasons.push(categoryNames[o.type]);
     const values = Object.values(profile).join(",").toLowerCase();
     for (const v of [o.place, o.skill, o.fund])
       if (
@@ -363,7 +551,7 @@ function App() {
         99,
         56 +
           (goals.includes(o.type) ? 24 : 0) +
-          8 * reasons.filter((v) => v !== nav[o.type + 2]).length +
+          8 * reasons.filter((v) => v !== categoryNames[o.type]).length +
           (demo ? [8, 5, 3, 7][o.id] || 0 : 0),
       );
     return { ...o, score, days, reasons };
@@ -399,7 +587,9 @@ function App() {
             : all
   ).filter(
     (o) =>
-      (page < 2 || page > 5 || o.type === page - 2) &&
+      ((page !== 18 && filter !== 4) || (o.live && !o.closed && o.days >= 0)) &&
+      (!categoryPages.includes(page) ||
+        o.type === categoryPages.indexOf(page)) &&
       (filter < 0 || o.type === filter) &&
       [o.title, o.org, o.place, o.fund, o.skill, cats[o.type], o.kind]
         .join(" ")
@@ -444,6 +634,11 @@ function App() {
       {o.domain ? <img src={"/" + o.domain + ".png"} /> : <Globe2 />}
     </div>
   );
+  const source = (o) => (
+    <a className="source" href={o.sourceUrl} target="_blank" rel="noopener">
+      {o.source}
+    </a>
+  );
   const card = (o) => (
     <article key={o.id}>
       {logo(o)}
@@ -453,7 +648,13 @@ function App() {
         </button>
         <p>
           {o.org}
-          {o.live ? " · Provider link available" : ""}
+          {o.providerUrl || o.hasLink
+            ? " · Provider link available"
+            : !o.live
+              ? " · Sample"
+              : " · Check provider"}
+          {o.by === "community" && " · Shared by the community"}
+          {o.sourceUrl && <> · via {source(o)}</>}
         </p>
         <div className="meta">
           <span className={"tag color" + o.type}>{o.kind || cats[o.type]}</span>
@@ -523,20 +724,29 @@ function App() {
   );
   const opportunities = (
     <section className="list">
+      {page === 18 && (
+        <p>
+          Explore remote and on-site internships worldwide. Check each
+          provider’s location, work authorization and student eligibility rules.
+        </p>
+      )}
       <small className="sample">
         {matching
           ? "Matching opportunities to your profile…"
           : visible.some((o) => !o.live)
             ? "Sample listings · Dates and availability are unverified."
-            : "Found on the web by AI · Confirm details with the provider."}
+            : "Found by AI, our team and the community · Confirm details with the provider."}
       </small>
+      {(page === 1 || categoryPages.includes(page)) && (
+        <p>Know one we missed? {link(17, "Share it with the community")}</p>
+      )}
       <div className="row tabs">
-        {(page < 2 || page > 5) &&
+        {!categoryPages.includes(page) &&
           [
             "All",
-            ...nav
-              .slice(2, 6)
-              .map((t, i) => (i === 1 ? "Jobs" : i === 2 ? "Grants" : t)),
+            ...categoryNames.map((t, i) =>
+              i === 1 ? "Jobs" : i === 2 ? "Grants" : t,
+            ),
           ].map((t, i) => (
             <button
               key={t}
@@ -557,7 +767,12 @@ function App() {
       </div>
       {visible.map(card)}
       {!visible.length && (
-        <p>No opportunities here yet. {link(1, "Explore all")}</p>
+        <p>
+          {page === 18 || filter === 4
+            ? "No current internships to show. Check back after the next search."
+            : "No opportunities here yet."}{" "}
+          {link(1, "Explore all")}
+        </p>
       )}
     </section>
   );
@@ -601,6 +816,7 @@ function App() {
         show,
         logo,
         bookmark,
+        categoryPages,
         cats,
         format,
         matching,
@@ -628,11 +844,21 @@ function App() {
         onSubmit={async (e) => {
           e.preventDefault();
           const prompt = e.target.prompt.value;
+          if (db.ai && access?.credits === 0) return show("credits");
+          work(true);
           reply("Preparing…");
           try {
             reply(
               db.ai
-                ? (await api("assist", { profile, selected, prompt })).answer
+                ? await api("assist", {
+                    profile,
+                    selected,
+                    prompt,
+                    cost: 1,
+                  }).then((v) => {
+                    updateCredits(v.credits);
+                    return v.answer;
+                  })
                 : "Dear " +
                     selected.org +
                     " team,\n\nI am applying for the " +
@@ -650,6 +876,8 @@ function App() {
             );
           } catch (e) {
             reply(e.message);
+          } finally {
+            work(false);
           }
         }}
       >
@@ -675,9 +903,13 @@ function App() {
               : "Describe a relevant achievement for your letter"
           }
         />
-        <button className="primary">
+        <button className="primary" disabled={working || !selected}>
           <Send />
-          Generate draft
+          {db.ai
+            ? access?.credits === 0
+              ? "Buy credits for guidance"
+              : "Get AI guidance · 1 credit"
+            : "Generate draft"}
         </button>
       </form>
       {answer && (
@@ -734,11 +966,19 @@ function App() {
         <p>Up to 8 MB total. Use sample files in demo mode.</p>
         <input
           type="file"
-          onChange={(e) => {
+          onChange={async (e) => {
             const f = e.target.files[0];
             if (!f) return;
             if (f.size + docs.reduce((n, d) => n + d.size, 0) > 8000000)
               return error("8 MB limit exceeded");
+            if (db.authId) {
+              const path = db.authId + "/" + crypto.randomUUID();
+              const result = await vault().upload(path, f);
+              if (result.error) return error(result.error.message);
+              return save({
+                docs: [...docs, { name: f.name, size: f.size, path }],
+              });
+            }
             const reader = new FileReader();
             reader.onload = () =>
               save({
@@ -752,17 +992,41 @@ function App() {
         />
         {docs.map((d, i) => (
           <div className="row" key={i}>
-            <a
-              download={d.name}
-              href={
-                typeof d.url === "string" && d.url.startsWith("data:")
-                  ? d.url
-                  : undefined
-              }
+            {d.path && db.authId ? (
+              <button
+                onClick={async () => {
+                  const result = await vault().download(d.path);
+                  if (result.error) return error(result.error.message);
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(result.data);
+                  a.download = d.name;
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+                }}
+              >
+                {d.name}
+              </button>
+            ) : (
+              <a
+                download={d.name}
+                href={
+                  typeof d.url === "string" && d.url.startsWith("data:")
+                    ? d.url
+                    : undefined
+                }
+              >
+                {d.name}
+              </a>
+            )}
+            <button
+              onClick={async () => {
+                if (d.path && db.authId) {
+                  const result = await vault().remove([d.path]);
+                  if (result.error) return error(result.error.message);
+                }
+                save({ docs: docs.filter((x) => x !== d) });
+              }}
             >
-              {d.name}
-            </a>
-            <button onClick={() => save({ docs: docs.filter((x) => x !== d) })}>
               Delete
             </button>
           </div>
@@ -797,48 +1061,32 @@ function App() {
         {link(10, "Manage profile")}
       </section>
     ),
+    16: (
+      <CvWriter
+        updateCredits={updateCredits}
+        {...{ api, user, demo, profile, show }}
+        ai={db.ai}
+        list={all.filter((o) => o.days >= 0)}
+      />
+    ),
+    17: <Share {...{ api, demo, show }} />,
     15: admin && (
       <>
         <Traffic api={api} />
-        <section>
-          <h2>{list.length} listings</h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const b = Object.fromEntries(new FormData(e.target));
-              await api("publish", {
-                ...b,
-                type: +b.type,
-                date: Date.parse(b.date) + 43200000,
-              });
-              location.reload();
-            }}
-          >
-            {["title", "org", "place", "skill", "fund", "date", "url"].map(
-              (t) => (
-                <input
-                  key={t}
-                  required
-                  name={t}
-                  placeholder={t}
-                  type={["date", "url"].includes(t) ? t : "text"}
-                />
-              ),
-            )}
-            <select name="type">
-              {cats.map((t, i) => (
-                <option key={t} value={i}>
-                  {t}
-                </option>
-              ))}
-            </select>
-            <button className="primary">Publish verified listing</button>
-          </form>
-        </section>
+        <ManageListings
+          {...{ api, list }}
+          relist={async () => {
+            const { list } = await api("load");
+            set((db) => ({ ...db, list }));
+          }}
+        />
       </>
     ),
   };
-  const o = typeof modal === "object" ? modal : null;
+  const o =
+    typeof modal === "object" && modal
+      ? all.find((r) => r.id === modal.id) || modal
+      : null;
   const auth = {
     signin: "Sign In",
     signup: "Create account",
@@ -854,7 +1102,12 @@ function App() {
         {o.org} · {o.place} · {o.fund}
       </p>
       <p>
-        {o.kind || cats[o.type]} · {o.skill} · {format(o.date)}
+        {o.kind || cats[o.type]} · {o.skill} ·{" "}
+        {o.live
+          ? format(o.date)
+          : o.date
+            ? "Sample deadline · " + format(o.date)
+            : "Deadline varies by course"}
       </p>
       {o.summary && <p>{o.summary}</p>}
       {o.eligibility && <p>Eligibility: {o.eligibility}</p>}
@@ -865,15 +1118,41 @@ function App() {
           : "Add more profile details to refine this estimate."}{" "}
         Confirm eligibility with the provider.
       </p>
-      {!o.live ? (
-        <p>Illustrative listing. Availability and deadline are unverified.</p>
+      {o.locked ? (
+        <div className="provider">
+          <h3>How to apply</h3>
+          {demo ? (
+            <button className="primary" onClick={() => show("signup")}>
+              Create an account to apply
+            </button>
+          ) : !o.hasLink || o.days < 0 ? (
+            <p>Application unavailable.</p>
+          ) : (
+            <>
+              <p>
+                Unlock the provider link and tracking for this opportunity. You
+                submit on the provider’s site. Reopening is free.
+              </p>
+              <button
+                className="primary"
+                disabled={working}
+                onClick={() => unlock(o)}
+              >
+                {access.remaining
+                  ? "Unlock free · " + access.remaining + " left"
+                  : access.credits
+                    ? "Unlock application · 1 credit"
+                    : "Buy credits to unlock · 1 credit"}
+              </button>
+            </>
+          )}
+        </div>
       ) : (
-        <a href={o.url} target="_blank" rel="noreferrer">
-          Apply with provider ↗
-        </a>
+        <Provider listing={o} explore={() => go(1)} />
       )}
+      {o.sourceUrl && <p>Job from {source(o)}</p>}
       <div className="row">
-        {o.id in apps ? (
+        {o.locked ? null : o.id in apps ? (
           status(o)
         ) : (
           <button
@@ -895,6 +1174,42 @@ function App() {
         <Sparkles />
         Prepare application
       </button>
+    </>
+  ) : modal === "credits" ? (
+    <>
+      <h2>Buy credits</h2>
+      <p>Balance · {access.credits} credits</p>
+      <p>
+        Use one credit for {access.extra} extra match slots, one application
+        unlock, one AI response or one CV draft.
+      </p>
+      {store.enabled ? (
+        <div className="cv-packs">
+          {store.packs.map((pack) => (
+            <button
+              key={pack.id}
+              disabled={working}
+              onClick={async () => {
+                work(true);
+                try {
+                  location.href = (await api("buy", { pack: pack.id })).url;
+                } catch (e) {
+                  error(e.message);
+                  work(false);
+                }
+              }}
+            >
+              {pack.credits} credits ·{" "}
+              {new Intl.NumberFormat("en", {
+                style: "currency",
+                currency: store.currency,
+              }).format(pack.price / 100)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p>Credit purchases are currently unavailable.</p>
+      )}
     </>
   ) : modal === "profile" ? (
     <>
@@ -948,7 +1263,7 @@ function App() {
         </label>
       ))}
       {[1, 5].includes(step) &&
-        (step === 1 ? nav.slice(2, 6) : prefs).map((t, i) => (
+        (step === 1 ? categoryNames : prefs).map((t, i) => (
           <button
             key={t}
             className="option"
@@ -981,6 +1296,8 @@ function App() {
         {step < 5 && <button onClick={() => next(step + 1)}>Skip</button>}
       </div>
     </>
+  ) : cloud ? (
+    <CloudLogin signup={modal === "signup"} />
   ) : (
     <form
       onSubmit={async (e) => {
@@ -996,6 +1313,20 @@ function App() {
       }}
     >
       <h2>{auth[modal]}</h2>
+      {db.google && (
+        <div key={modal} className="google-option">
+          <div id="google">Loading Google sign-in…</div>
+          <small>or continue with email</small>
+        </div>
+      )}
+      {db.emailDelivery === false && modal !== "signin" && (
+        <p role="status">
+          Email delivery is off.
+          {db.google
+            ? " Continue with Google to skip the code."
+            : " Verification codes cannot be sent by email."}
+        </p>
+      )}
       <input
         type="email"
         placeholder="Email"
@@ -1021,7 +1352,7 @@ function App() {
           ? "Send verification code"
           : auth[modal]}
       </button>
-      <div id="google" />
+
       {modal === "signin" && (
         <button type="button" onClick={() => show("forgot")}>
           Forgot password?
@@ -1056,35 +1387,38 @@ function App() {
               </button>
             </div>
             <div className="links">
-              {nav.slice(0, admin ? 16 : 15).map((t, i) => {
-                const Icon = icons[i];
-                return (
-                  <div key={t}>
-                    {[0, 1, 6, 10].includes(i) && (
-                      <small>
-                        {
+              {menuOrder
+                .filter((i) => i !== 15 || admin)
+                .map((i) => {
+                  const t = nav[i];
+                  const Icon = icons[i];
+                  return (
+                    <div key={t}>
+                      {[0, 1, 6, 10].includes(i) && (
+                        <small>
                           {
-                            0: "Overview",
-                            1: "Discover",
-                            6: "My Activities",
-                            10: "Account",
-                          }[i]
-                        }
-                      </small>
-                    )}
-                    <button
-                      className={(home ? 0 : page) === i ? "active" : ""}
-                      title={t}
-                      aria-label={t}
-                      onClick={() => go(i)}
-                    >
-                      <Icon />
-                      <span>{t}</span>
-                      {i === 12 && !data.read && <em>1</em>}
-                    </button>
-                  </div>
-                );
-              })}
+                            {
+                              0: "Overview",
+                              1: "Discover",
+                              6: "My Activities",
+                              10: "Account",
+                            }[i]
+                          }
+                        </small>
+                      )}
+                      <button
+                        className={(home ? 0 : page) === i ? "active" : ""}
+                        title={t}
+                        aria-label={t}
+                        onClick={() => go(i)}
+                      >
+                        <Icon />
+                        <span>{t}</span>
+                        {i === 12 && !data.read && <em>1</em>}
+                      </button>
+                    </div>
+                  );
+                })}
             </div>
             <button className="user" onClick={() => go(13)}>
               {avatar}
@@ -1145,6 +1479,8 @@ function App() {
               </button>
             </header>
             <main>
+              {(home || page === 1 || page === 6) && <Courage />}
+              {(home || page <= 7 || page === 9 || page === 18) && allowance}
               {home
                 ? dashboard
                 : pages[page] || (

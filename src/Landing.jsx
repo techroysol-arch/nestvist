@@ -1,3 +1,4 @@
+import { FREE_MATCHES, EXTRA_MATCHES, FREE_APPLICATIONS, FREE_CREDITS } from "../server/plans.mjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -93,8 +94,8 @@ const categories = [
   ],
   [
     BriefcaseBusiness,
-    "Jobs & Careers",
-    "Explore remote roles, internships and graduate jobs.",
+    "Jobs & Internships",
+    "Explore global internships, remote roles and graduate jobs.",
   ],
   [
     HandCoins,
@@ -107,7 +108,7 @@ const faq = [
   [
     UsersRound,
     "Who can use NESVIST?",
-    "Students, job seekers, founders and professionals can explore scholarships, jobs, grants and fellowships. Browse by category or build a profile for personalized matches.",
+    "Students, job seekers, founders and professionals can explore scholarships, jobs, internships, grants and fellowships. Browse by category or build a profile for personalized matches.",
   ],
   [
     Sparkles,
@@ -127,7 +128,12 @@ const faq = [
   [
     Send,
     "Where do I submit my application?",
-    "Open a verified listing and follow its link to apply on the provider’s website. Then update your progress in My Applications.",
+    "Unlock the application link and submit on the provider’s website. Reopening the same link and tracking your progress are free.",
+  ],
+  [
+    Sparkles,
+    "What can I do for free?",
+    `Each account starts with ${FREE_MATCHES} live match slots, ${FREE_APPLICATIONS} application unlocks and ${FREE_CREDITS} credits. One credit adds ${EXTRA_MATCHES} match slots or pays for one more unlock, one AI response or one CV draft. You can buy more credits when you run out.`,
   ],
 ];
 
@@ -151,7 +157,7 @@ const journey = [
     title: "Find opportunities",
     accent: "worldwide.",
     description:
-      "NESVIST AI searches the web daily for scholarships, jobs, grants, fellowships and startup programmes.",
+      "NESVIST AI searches the web every week for scholarships, jobs, internships, grants, fellowships and startup programmes.",
     label: "What AI found",
     detail:
       "A Canadian university offers full tuition for a master’s degree in environmental engineering.",
@@ -283,7 +289,7 @@ function guideStride(panel) {
   );
 }
 
-function GuideSlide({ index: selected, outgoing = false, go }) {
+function GuideSlide({ launch, index: selected, outgoing = false, go }) {
   const step = journey[selected];
   return (
     <div
@@ -307,7 +313,7 @@ function GuideSlide({ index: selected, outgoing = false, go }) {
         </h3>
         <p>{step.description}</p>
         <button className="primary" onClick={() => go(step.page)}>
-          {step.action}
+          {launch ? "Preview matches" : step.action}
           <ArrowRight />
         </button>
       </div>
@@ -326,7 +332,7 @@ function GuideSlide({ index: selected, outgoing = false, go }) {
   );
 }
 
-function AiGuide({ go, Brand, transition, onSettled }) {
+function AiGuide({ launch,go, Brand, transition, onSettled }) {
   const selected = transition.index;
   const guide = useRef(null);
   function select(index, direction = Math.sign(index - selected)) {
@@ -409,14 +415,14 @@ function AiGuide({ go, Brand, transition, onSettled }) {
             }}
           >
             {transition.previous !== null && (
-              <GuideSlide
+              <GuideSlide launch={launch}
                 index={transition.previous}
                 outgoing
                 go={go}
                 key={transition.previous}
               />
             )}
-            <GuideSlide index={selected} go={go} key={selected} />
+            <GuideSlide launch={launch} index={selected} go={go} key={selected} />
           </div>
         </div>
         <div className="guide-scroll-line" aria-hidden="true" />
@@ -556,6 +562,7 @@ function Globe({ all, show }) {
   );
 }
 export default function Landing({
+  launch = false,
   Brand,
   go,
   show,
@@ -608,12 +615,13 @@ export default function Landing({
   }, [hash]);
   function start() {
     open(false);
-    if (demo) show("signup");
+    if (launch) go(1);
+    else if (demo) show("signup");
     else go(0);
   }
   const cta = (
     <button className="primary" onClick={start}>
-      {demo ? "Get Started" : "Dashboard"} <ArrowRight />
+      {launch ? "Preview matches" : demo ? "Get Started" : "Dashboard"} <ArrowRight />
     </button>
   );
   const how = (
@@ -650,7 +658,7 @@ export default function Landing({
                 </button>
               ))}
             </div>
-            {demo && (
+            {demo && !launch && (
               <button
                 onClick={() => {
                   open(false);
@@ -685,7 +693,7 @@ export default function Landing({
                 <span>Matched to You.</span>
               </h1>
               <p>
-                NESVIST AI searches the web for scholarships, jobs, grants and
+                NESVIST AI searches the web for scholarships, jobs, internships, grants and
                 fellowships worldwide. See why you match, what you need and how
                 to apply.
               </p>
@@ -706,7 +714,7 @@ export default function Landing({
           Scroll to explore <ChevronDown />
         </button>
       </div>
-      <AiGuide
+      <AiGuide launch={launch}
         go={go}
         Brand={Brand}
         transition={guideStep}
@@ -804,8 +812,8 @@ export default function Landing({
         <footer className="wrap">
           <Brand />
           {how}
-          <button onClick={() => go(0)}>Dashboard</button>
-          <button onClick={() => go(14)}>Help & Support</button>
+          {launch ? <button onClick={() => jump(0)}>Back to top</button> : <button onClick={() => go(0)}>Dashboard</button>}
+          {launch ? <button onClick={() => jump(5)}>FAQs</button> : <button onClick={() => go(14)}>Help & Support</button>}
         </footer>
       </div>
     </div>

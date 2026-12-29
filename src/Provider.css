@@ -1,0 +1,30 @@
+.provider {
+  background: #f2f7ff;
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 14px;
+}
+.provider h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.provider small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #4c5d76;
+}
+.provider .primary {
+  margin: 12px 0;
+  width: 100%;
+  text-align: center;
+}
+.provider .guidance {
+  display: flex;
+  color: #174ec1;
+  font-size: 13px;
+  margin: -4px 0 8px;
+}
+.provider .lucide {
+  width: 15px;
+  height: 15px;
+}

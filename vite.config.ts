@@ -1,11 +1,18 @@
+// @ts-expect-error JavaScript build plugin
+import { launchPage } from "./vite.landing.mjs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 // @ts-expect-error Shared HTTP handlers are JavaScript
 import { discovery, metadata, notFound, productionApp } from "./server/web.mjs";
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   appType: "mpa",
   plugins: [
     react(),
+    (mode === "landing" ||
+      (process.env.VERCEL &&
+        process.env.NESVIST_MODE !== "app" &&
+        !process.env.NESVIST_API_ORIGIN)) &&
+      launchPage(),
     {
       name: "nesvist",
       async configureServer(server) {
@@ -40,4 +47,4 @@ export default defineConfig({
       },
     },
   ],
-});
+}));

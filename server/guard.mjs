@@ -41,10 +41,21 @@ const limits = {
   signin: 20,
   google: 20,
   assist: 10,
+  expand: 10,
+  unlock: 30,
   match: 30,
   publish: 30,
   logout: 30,
   save: 300,
+  cvs: 60,
+  cvwrite: 10,
+  cvsave: 60,
+  cvdelete: 30,
+  buy: 10,
+  suggest: 10,
+  suggestions: 60,
+  review: 60,
+  unpublish: 60,
 };
 export function guard(req, res, next) {
   res.set({
@@ -60,6 +71,7 @@ export function guard(req, res, next) {
     !req.is("application/json") ||
     req.get("sec-fetch-site") === "cross-site" ||
     (origin &&
+      origin !== process.env.SITE_URL &&
       origin !== "http://" + req.get("host") &&
       origin !== "https://" + req.get("host"))
   )

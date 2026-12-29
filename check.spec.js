@@ -3,6 +3,10 @@ test("dashboard", async ({ page: p }) => {
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto("http://127.0.0.1:5173/#Dashboard");
   await expect(p.locator("article").first()).toBeVisible();
+  const quote=p.locator(".courage strong");
+  const first=await quote.innerText();
+  await p.getByLabel("Next encouraging quote").click();
+  await expect(quote).not.toHaveText(first);
   await p.screenshot({ path: "/tmp/d.png" });
   await p.locator("article").first().getByLabel("Save").click();
   await p.locator(".details").first().click();
@@ -406,4 +410,112 @@ test("dashboard sidebar and stage reports", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+test("application links distinguish automatic consideration, examples and direct submission", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:5173/");
+  await page.locator(".pin0").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("no separate scholarship form");
+  await expect(dialog).toContainText("Deadline varies by course");
+  await expect(dialog.getByText("Find your Oxford course")).toHaveAttribute(
+    "href",
+    "https://www.ox.ac.uk/admissions/graduate/courses",
+  );
+  await expect(dialog).toContainText("does not submit");
+  await page.keyboard.press("Escape");
+  await page.locator(".pin1").click();
+  await expect(dialog.getByText("Browse Spotify jobs")).toHaveAttribute(
+    "href",
+    "https://www.lifeatspotify.com/",
+  );
+  await page.route("**/api/load", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    Object.assign(
+      data.list.find((o) => o.id === 1),
+      {
+        live: true,
+        url: "https://example.org/job",
+        date: Date.now() + 86400000,
+      },
+    );
+    await route.fulfill({ response, json: data });
+  });
+  await page.reload();
+  await page.locator(".pin1").click();
+  await expect(dialog.getByText("Apply with provider")).toHaveAttribute(
+    "href",
+    "https://example.org/job",
+  );
+});
+
+test("browse global internships and cycle through quotes", async ({page})=>{
+  await page.goto("http://127.0.0.1:5173/#Dashboard");
+  await expect(page.locator(".courage strong")).toContainText("delusional confidence");
+  await page.getByLabel("Previous encouraging quote").click();
+  await expect(page.locator(".courage strong")).toContainText("honest on your CV");
+  await page.getByRole("button",{name:"Global Internships",exact:true}).first().click();
+  await expect(page.locator(".list")).not.toContainText("Sample");
+  await expect(page.locator("article").first().or(page.getByText(/No current internships/))).toBeVisible();
+  await expect(page.locator("article").filter({hasNotText:"Internship"})).toHaveCount(0);
+});
+
+test("Google button works across signup and sign-in without sending a code",async({page})=>{
+  await page.route("**/api/load",async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),google:"test.apps.googleusercontent.com"}});
+  });
+  await page.route("https://accounts.google.com/gsi/client",route=>route.fulfill({contentType:"application/javascript",body:`
+    window.google={accounts:{id:{initialize(opts){this.opts=opts},renderButton(el){
+      const b=document.createElement("button");b.type="button";b.textContent="Continue with Google";
+      b.onclick=()=>this.opts.callback({credential:"test-token"});el.append(b);
+    }}}}`}));
+  await page.route("**/api/google",route=>route.fulfill({json:{ok:route.request().postDataJSON().credential==="test-token"}}));
+  await page.goto("http://127.0.0.1:5173/");
+  await page.getByText("Get Started").first().click();
+  const dialog=page.getByRole("dialog");
+  await expect(dialog.getByRole("button",{name:"Continue with Google"})).toBeVisible();
+  await dialog.getByText("Sign In",{exact:true}).click();
+  await dialog.getByRole("button",{name:"Continue with Google"}).click();
+  await expect(page).toHaveURL(/#Dashboard$/);
+});
+
+test("public site survives a missing API and blocks account actions",async({page})=>{
+  await page.route("**/api/load",r=>r.fulfill({status:404,body:"NOT_FOUND"}));
+  await page.goto("http://127.0.0.1:5173/");
+  await expect(page.locator("h1")).toContainText("Matched to You");
+  await page.getByText("Get Started").first().click();
+  await expect(page.getByText("Retry connection")).toBeVisible();
+  await page.getByText("Back to homepage").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("landing-only Vercel build needs no account APIs", async ({page})=>{
+ const {build}=await import("vite");
+ const {default:express}=await import("express");
+ const {mkdtemp,rm}=await import("node:fs/promises");
+ const {tmpdir}=await import("node:os");
+ const dir=await mkdtemp(tmpdir()+"/nesvist-launch-");
+ await build({mode:"landing",logLevel:"silent",build:{outDir:dir,emptyOutDir:true}});
+ const app=express().use(express.static(dir));
+ const server=await new Promise(resolve=>{
+    const s=app.listen(0,"127.0.0.1",()=>resolve(s));
+ });
+ try{
+   const requests=[];
+   page.on("request",r=>{if(/\/api\/|supabase\.co/.test(r.url()))requests.push(r.url())});
+   await page.goto("http://127.0.0.1:"+server.address().port+"/");
+   await expect(page.locator("h1")).toContainText("Matched to You");
+   await expect(page.getByText("Sign In",{exact:true})).toHaveCount(0);
+   await page.getByRole("button",{name:"Preview matches"}).first().click();
+   await expect(page.getByRole("dialog")).toContainText("Sample opportunities");
+   await page.keyboard.press("Escape");
+   await page.setViewportSize({width:390,height:844});
+   await page.locator(".pin0").click();
+   await expect(page.getByRole("dialog")).toContainText("Clarendon");
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+   expect(requests).toEqual([]);
+ }finally{server.close();await rm(dir,{recursive:true,force:true})}
 });

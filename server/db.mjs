@@ -1,32 +1,106 @@
-import { DatabaseSync } from "node:sqlite";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import pg from "pg";
 
-// Shell variables win over .env.local.
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+if (
+  existsSync(".env.local") &&
+  !process.env.VERCEL &&
+  !process.env.NODE_TEST_CONTEXT &&
+  process.env.NODE_ENV !== "test"
+)
+  process.loadEnvFile(".env.local");
+const url = process.env.NESVIST_PG_URL;
+if (url && process.env.NESVIST_DB && !process.env.NODE_TEST_CONTEXT)
+  throw Error("Choose NESVIST_PG_URL or NESVIST_DB, not both.");
 
-export const db = new DatabaseSync(
-  process.env.NESVIST_DB || tmpdir() + "/nesvist.local",
-);
-db.exec(`PRAGMA busy_timeout=5000;
-CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY,pass TEXT,token TEXT,expires INTEGER,data TEXT,code TEXT,until INTEGER);
-CREATE INDEX IF NOT EXISTS active_session ON users(token) WHERE token IS NOT NULL;
-CREATE TABLE IF NOT EXISTS listings(id INTEGER PRIMARY KEY, info TEXT);
-CREATE TABLE IF NOT EXISTS matches(email TEXT,listing INTEGER,score INTEGER,reason TEXT,PRIMARY KEY(email,listing));
-CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY,started INTEGER,finished INTEGER,ok INTEGER,summary TEXT);`);
+export const postgres = !!url && !process.env.NESVIST_DB;
+if (process.env.VERCEL && !postgres)
+  throw Error("Configure NESVIST_PG_URL before enabling the app");
+const scope = new AsyncLocalStorage();
+const local = postgres ? null : await import("./sqlite.mjs");
+export const db = local?.db;
+const pool = postgres
+  ? new pg.Pool({
+      connectionString: url,
+      max: 3,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 10000,
+      allowExitOnIdle: true,
+      ssl: { rejectUnauthorized: true },
+    })
+  : null;
+pool?.on("error", (e) => console.error("Database connection lost", e.code));
+export const closePool = () => pool?.end();
 
-function column(table, name, type) {
-  const exists = db
-    .prepare(`PRAGMA table_info(${table})`)
-    .all()
-    .some((c) => c.name === name);
-  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
+export function pgStatement(text) {
+  let i = 0;
+  const ignore = text.includes("INSERT OR IGNORE INTO");
+  const query = text
+    .replace("INSERT OR IGNORE INTO", "INSERT INTO")
+    .replace(
+      /\b(FROM|INTO|UPDATE|JOIN) (users|listings|matches|access|runs|state|payments|credits|cvs|suggestions|traffic)\b/gi,
+      "$1 nesvist.$2",
+    )
+    .replaceAll("?", () => "$" + ++i);
+  return (
+    query +
+    (ignore ? " ON CONFLICT DO NOTHING" : "") +
+    (/^INSERT INTO nesvist\.(runs|cvs)\b/i.test(query) ? " RETURNING id" : "")
+  );
 }
-column("listings", "url", "TEXT"); // canonical link, used to spot repeats
-column("listings", "slug", "TEXT"); // normalised organisation and title
-column("listings", "seen", "INTEGER"); // last time discovery found it
-column("users", "matchkey", "TEXT"); // profile and listings behind stored AI matches
-db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS listings_url ON listings(url);
-CREATE INDEX IF NOT EXISTS listings_slug ON listings(slug);`);
-
-export const sql = (q) => db.prepare(q);
+export function sql(text) {
+  if (!postgres) return local.sql(text);
+  const query = pgStatement(text);
+  async function execute(args) {
+    const result = await (scope.getStore() || pool).query(query, args);
+    for (const field of result.fields)
+      if (field.dataTypeID === 20 || field.dataTypeID === 1700)
+        for (const row of result.rows)
+          if (row[field.name] != null)
+            row[field.name] = Number(row[field.name]);
+    return result;
+  }
+  return {
+    get: async (...args) => (await execute(args)).rows[0],
+    all: async (...args) => (await execute(args)).rows,
+    run: async (...args) => {
+      const result = await execute(args);
+      return { changes: result.rowCount, lastInsertRowid: result.rows[0]?.id };
+    },
+  };
+}
+let pending = Promise.resolve();
+export async function transaction(work) {
+  if (scope.getStore()) return work();
+  if (!postgres) {
+    const run = pending.then(() =>
+      scope.run(db, async () => {
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const result = await work();
+          db.exec("COMMIT");
+          return result;
+        } catch (e) {
+          db.exec("ROLLBACK");
+          throw e;
+        }
+      }),
+    );
+    pending = run.catch(() => {});
+    return run;
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    // Serialize short ledger operations across serverless instances.
+    await client.query("SELECT pg_advisory_xact_lock(834029)");
+    const result = await scope.run(client, work);
+    await client.query("COMMIT");
+    return result;
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
+}

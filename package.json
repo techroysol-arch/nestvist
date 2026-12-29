@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:landing": "vite build --mode landing",
     "build": "tsc -b && vite build",
     "start": "node server/index.mjs",
     "discover": "node server/discover.mjs",
@@ -15,14 +16,17 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
+    "@supabase/supabase-js": "^2.121.0",
     "express": "^5.3.0",
     "google-auth-library": "^11.4.1",
     "lucide-react": "^1.96.0",
     "nodemailer": "^11.4.1",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

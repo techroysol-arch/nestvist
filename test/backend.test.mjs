@@ -41,7 +41,7 @@ const openai = createServer(async (req, res) => {
       type: "web_search_call",
       action: { type: "search", sources: [{ url: "https://acme.org/climate?utm_source=x" }, { url: "https://acme.org/blocked" }, { url: "https://acme.org/gone" }] },
     });
-    json = { opportunities: /find|for scholarships/.test(body.instructions) ? found : [] };
+    json = { opportunities: /for scholarships.*Africa/.test(body.instructions) ? found : [] };
   } else {
     const { opportunities } = JSON.parse(body.input);
     json = {
@@ -58,6 +58,7 @@ await new Promise((r) => openai.listen(0, "127.0.0.1", r));
 Object.assign(process.env, {
   NESVIST_DB: join(dir, "test.db"),
   OPENAI_API_KEY: "test",
+  HIMALAYAS: "off",
   OPENAI_BASE_URL: `http://127.0.0.1:${openai.address().port}`,
   SMTP_URL: "",
   NODE_ENV: "test",
@@ -65,7 +66,9 @@ Object.assign(process.env, {
 const { sql } = await import("../server/db.mjs");
 const { default: api } = await import("../api.mjs");
 const { canonical, isPublic, visit } = await import("../server/links.mjs");
-const { deadline, isDue, runDiscovery, slug } = await import("../server/discover.mjs");
+const { deadline, isDue, regions, runDiscovery } =
+  await import("../server/discover.mjs");
+const { plain, slug } = await import("../server/text.mjs");
 const { isOpen, ruleScore } = await import("../server/match.mjs");
 const app = express().use("/api", api);
 const server = await new Promise((r) => {
@@ -96,6 +99,16 @@ const read = async (url) =>
       ? { status: 404, body: "" }
       : { status: 200, body: "Solar Futures Award apply" };
 const run = () => runDiscovery({ read, log() {} });
+
+test("source links are stripped from descriptions", () => {
+  const cite = "([acme.org](https://www.acme.org/a?utm_source=openai#page=1))";
+  assert.equal(plain(`Funded place. ${cite}`), "Funded place.");
+  assert.equal(plain(`One. ${cite} Two.`), "One. Two.");
+  assert.equal(plain("One. ([a.org](https://a.org/x), [b.org](https://b.org/y))"), "One.");
+  assert.equal(plain("One. ([a.org](https://a.org/very-lo"), "One.");
+  assert.equal(plain("See [the guide](https://a.org/x) first."), "See the guide first.");
+  assert.equal(plain("Pays $6,000 (about €5,500) [net]."), "Pays $6,000 (about €5,500) [net].");
+});
 
 test("sign up, discover, then see tailored matches", async () => {
   const user = client();
@@ -214,16 +227,17 @@ test("demo visitors never trigger AI matching", async () => {
   assert.ok(list.some((l) => !l.live) && list.some((l) => l.live));
 });
 
-test("runs are daily, retried after failure and never overlap", async () => {
+test("runs are weekly, retried after failure and never overlap", async () => {
   const now = Date.now();
-  assert.equal(isDue(now), false);
-  assert.equal(isDue(now + 25 * 3600000), true);
+  assert.equal((await isDue(now)), false);
+  assert.equal((await isDue(now + 6 * 86400000)), false);
+  assert.equal((await isDue(now + 8 * 86400000)), true);
   sql("DELETE FROM runs").run();
   failSearch = true;
   assert.equal((await run()).ok, false);
   failSearch = false;
-  assert.equal(isDue(now), false);
-  assert.equal(isDue(now + 2 * 3600000), true);
+  assert.equal((await isDue(now)), false);
+  assert.equal((await isDue(now + 2 * 3600000)), true);
   sql("INSERT INTO runs(started) VALUES(?)").run(now);
   assert.equal(await run(), null);
 });
@@ -254,4 +268,31 @@ test("deadlines, repeats, expiry and rule scores", () => {
   const listing = { title: "Energy grant", type: 2, skill: "Energy", tags: [], place: "Kenya", fund: "Grant" };
   const fit = ruleScore({ goals: [2], profile: { Interests: "energy", Destinations: "Kenya" } }, listing);
   assert.ok(fit.score > ruleScore({ goals: [0], profile: { Interests: "music" } }, listing).score);
+});
+test("Africa is in every search and other regions within three weeks", () => {
+  const days = [20816, 20817, 20818].map(regions);
+  assert.ok(days.every((r) => r[0] === "Africa" && new Set(r).size === 3));
+  assert.equal(new Set(days.flat()).size, 7);
+});
+
+test("Google login completes a pending signup and pins the verified identity", async (t) => {
+  const {OAuth2Client}=await import("google-auth-library");
+  const id="test.apps.googleusercontent.com";
+  const previous=process.env.GOOGLE_CLIENT_ID;
+  process.env.GOOGLE_CLIENT_ID=id;
+  t.after(()=>{if(previous===undefined)delete process.env.GOOGLE_CLIENT_ID;else process.env.GOOGLE_CLIENT_ID=previous});
+  const email="pending@gmail.com";
+  const user=client();
+  sql("INSERT INTO users(email,data,code) VALUES(?,'{}','unused')").run(email);
+  t.mock.method(OAuth2Client.prototype,"verifyIdToken",async({idToken,audience})=>{
+    assert.equal(audience,id);
+    if(idToken==="bad")throw Error("bad credential");
+    return {getPayload:()=>({email,sub:idToken,email_verified:idToken!=="unverified"})};
+  });
+  for(const credential of ["bad","unverified"]) assert.ok((await user("google",{credential})).error);
+  assert.ok((await user("google",{credential:"correct"})).ok);
+  assert.equal((await user("load")).user,email);
+  assert.equal(sql("SELECT code FROM users WHERE email=?").get(email).code,null);
+  assert.ok((await user("google",{credential:"other"})).error);
+  assert.ok((await client()("google",{credential:"correct"})).ok);
 });

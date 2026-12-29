@@ -1677,3 +1677,14 @@ nav .brand .wordmark {
   height: 56px;
   flex: none;
 }
+.source {
+  display: inline;
+  padding: 0;
+  color: var(--blue);
+}
+
+.tag.color4 { background: #e4f6ff; color: #075987; }
+
+.google-option {display:grid;gap:14px;text-align:center;justify-items:center;margin:16px 0}
+#google {width:100%;max-width:340px;font-size:14px}
+.google-option small {color:#536580}

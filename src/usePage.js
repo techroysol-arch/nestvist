@@ -1,3 +1,4 @@
+import { sessionHeaders } from "./cloud";
 import { useEffect } from "react";
 const title = document.title;
 export function usePage(hash, nav, ready) {
@@ -25,9 +26,9 @@ export function usePage(hash, nav, ready) {
       ? "Homepage"
       : page === 0
         ? "Dashboard"
-        : page < 6
+        : page < 6 || page === 18
           ? "Discovery"
-          : page === 9
+          : page === 9 || page === 16
             ? "Assistant"
             : page < 10
               ? "Applications"
@@ -37,12 +38,16 @@ export function usePage(hash, nav, ready) {
       const start =
         now - Number(sessionStorage.getItem("nv-last-view")) >= 1800000;
       sessionStorage.setItem("nv-last-view", String(now));
-      fetch("/api/visit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ page: area, start }),
-        keepalive: true,
-      }).catch(() => {});
+      sessionHeaders()
+        .then((headers) =>
+          fetch("/api/visit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...headers },
+            body: JSON.stringify({ page: area, start }),
+            keepalive: true,
+          }),
+        )
+        .catch(() => {});
     } catch {
       /* Skip tracking when browser storage is unavailable. */
     }

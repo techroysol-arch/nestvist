@@ -1,0 +1,153 @@
+.allowance {
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 10px 18px;
+  color: #374767;
+}
+.allowance button {
+  color: #164dda;
+  font-weight: 650;
+  padding: 6px 0;
+}
+.allowance button:hover {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .courage strong {
+    animation: quoteIn 0.35s ease-out;
+  }
+}
+@keyframes quoteIn {
+  from {
+    opacity: 0.8;
+    transform: translateY(5px);
+  }
+}
+.allowance {
+  display: flex;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.courage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 88% 100%, #bfd8ff, transparent 50%),
+    linear-gradient(105deg, #f1f5ff, #e4ebff 65%, #e5f8ff);
+  border: 1px solid #d8e5ff;
+  border-radius: 22px;
+  margin-bottom: 20px;
+  padding: 24px 32% 24px 28px;
+  color: #10275b;
+}
+.courage .courage-label,
+.quote-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.courage .courage-label {
+  color: #2456d7;
+  font-weight: 750;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.courage-label svg {
+  width: 17px;
+  height: 17px;
+}
+.courage strong {
+  display: block;
+  font-size: clamp(22px, 2vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.courage em {
+  font:
+    italic bold 1.14em/1 Georgia,
+    serif;
+  color: #2155df;
+}
+.courage .quote-flight {
+  position: absolute;
+  width: 31%;
+  height: 80%;
+  right: 3%;
+  top: 0;
+  pointer-events: none;
+}
+.plane {
+  filter: drop-shadow(0 9px 7px #234dd12e);
+}
+.quote-nav {
+  position: absolute;
+  right: 24px;
+  bottom: 14px;
+  color: #264992;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.quote-nav button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  color: #1645c0;
+  background: #ffffffcc;
+  border: 1px solid #ffffff;
+}
+.quote-nav button:hover {
+  background: #2155df;
+  color: white;
+}
+.quote-nav svg {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plane {
+    animation: driftPlane 4s ease-in-out infinite alternate;
+  }
+  .quote-flight > path:first-child {
+    animation: flightPath 2s linear infinite;
+  }
+}
+@keyframes driftPlane {
+  to {
+    transform: translate(5px, -6px);
+  }
+}
+@keyframes flightPath {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+@media (max-width: 760px) {
+  .courage {
+    padding: 19px 18px 12px;
+  }
+  .courage .quote-flight {
+    top: auto;
+    bottom: 0;
+    right: auto;
+    left: 0;
+    height: 62px;
+    width: 120px;
+  }
+  .quote-nav {
+    position: static;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+  .quote-nav button {
+    width: 40px;
+    height: 40px;
+  }
+}

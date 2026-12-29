@@ -14,7 +14,7 @@ export function problem(data) {
         return "Keep each profile field under 2,000 characters";
   }
   if (
-    !list(goals, 4, (g) => Number.isInteger(g) && g >= 0 && g <= 3) ||
+    !list(goals, 5, (g) => Number.isInteger(g) && g >= 0 && g <= 4) ||
     !list(preferences, 20, (p) => typeof p === "string" && p.length <= 60) ||
     !list(saved, 5000, Number.isInteger) ||
     !list(docs, 200, isObject) ||

@@ -1,6 +1,7 @@
-import { sql } from "./db.mjs";
+import { sql, postgres } from "./db.mjs";
 
-sql(`CREATE TABLE IF NOT EXISTS traffic (
+if (!postgres)
+  await sql(`CREATE TABLE IF NOT EXISTS traffic (
  day TEXT NOT NULL, page TEXT NOT NULL, views INTEGER NOT NULL, visits INTEGER NOT NULL,
  PRIMARY KEY(day,page)
 )`).run();
@@ -12,9 +13,12 @@ const pages = new Set([
   "Assistant",
   "Account",
 ]);
-const increment = sql(`INSERT INTO traffic VALUES(date('now'),?,?,?)
- ON CONFLICT(day,page) DO UPDATE SET views=views+1, visits=visits+excluded.visits`);
-export function record(req) {
+const increment = sql(
+  "INSERT INTO traffic VALUES(?,?,?,?) ON CONFLICT(day,page) DO UPDATE SET views=traffic.views+1, visits=traffic.visits+excluded.visits",
+);
+const day = (ago = 0) =>
+  new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+export async function record(req) {
   const { page, start } = req.body;
   if (!pages.has(page) || typeof start !== "boolean") return false;
   if (
@@ -23,20 +27,23 @@ export function record(req) {
     /bot|crawler|spider|preview/i.test(req.headers["user-agent"] || "")
   )
     return true;
-  increment.run(page, 1, Number(start));
+  await increment.run(day(), page, 1, Number(start));
   return true;
 }
-export function report(days) {
+export async function report(days) {
   const period = [7, 30, 90].includes(days) ? days : 30;
-  const since = "-" + (period - 1) + " days";
-  const daily = sql(`WITH RECURSIVE dates(day) AS (
- SELECT date('now',?) UNION ALL SELECT date(day,'+1 day') FROM dates WHERE day<date('now'))
- SELECT dates.day,coalesce(sum(visits),0) visits,coalesce(sum(views),0) views
- FROM dates LEFT JOIN traffic ON dates.day=traffic.day GROUP BY dates.day ORDER BY dates.day`).all(
-    since,
-  );
-  const areas = sql(
-    `SELECT page,sum(views) views,sum(visits) visits FROM traffic WHERE day>=date('now',?) GROUP BY page ORDER BY views DESC`,
+  const since = day(period - 1);
+  const totals = await sql(
+    "SELECT day,sum(visits) visits,sum(views) views FROM traffic WHERE day>=? GROUP BY day",
+  ).all(since);
+  const daily = Array.from({ length: period }, (_, i) => {
+    const date = day(period - i - 1);
+    return (
+      totals.find((t) => t.day === date) || { day: date, visits: 0, views: 0 }
+    );
+  });
+  const areas = await sql(
+    "SELECT page,sum(views) views,sum(visits) visits FROM traffic WHERE day>=? GROUP BY page ORDER BY views DESC",
   ).all(since);
   return { daily, areas };
 }

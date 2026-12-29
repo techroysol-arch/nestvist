@@ -1,0 +1,91 @@
+.share-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 6px 16px;
+}
+.share-form label {
+  align-content: start;
+}
+.share-form select,
+.share-form textarea {
+  width: 100%;
+  min-width: 0;
+}
+.share-form textarea {
+  height: 76px;
+  resize: vertical;
+}
+.share-form button:disabled {
+  opacity: 0.55;
+}
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.share-actions input {
+  flex: 1 1 200px;
+  width: auto;
+}
+.share-error {
+  color: #b42318;
+}
+.share-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.share-item:last-of-type {
+  border-bottom: 0;
+}
+.share-item small,
+.share-review small {
+  display: block;
+  color: var(--grey);
+  margin-top: 3px;
+}
+.share-item .share-actions {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin: 0;
+}
+.share-status {
+  flex: none;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12px;
+  background: #eef2f8;
+}
+.share-status.approved {
+  background: #e3f8ee;
+  color: #08704a;
+}
+.share-review {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 10px;
+}
+.share-review p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+details.share-review,
+details.share-review[open] summary,
+.share-review input,
+.share-review textarea,
+.share-review select {
+  color: #111e38;
+}
+#listing-form {
+  scroll-margin-top: 20px;
+}

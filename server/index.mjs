@@ -13,7 +13,11 @@ app.listen(port, host, (error) => {
     console.warn("NESVIST_DB is not set. Data is in a temporary folder.");
   if (!process.env.SMTP_URL)
     console.warn("SMTP_URL is not set. New users will not receive codes.");
+  if (!process.env.PAYSTACK_SECRET_KEY)
+    console.warn("PAYSTACK_SECRET_KEY is not set. Users cannot buy credits.");
+  else if (process.env.PAYSTACK_SECRET_KEY.startsWith("sk_test_"))
+    console.warn("Paystack is in test mode. Test cards will add credits.");
   if (!aiEnabled())
-    console.warn("OPENAI_API_KEY is not set. Daily discovery is off.");
+    console.warn("OPENAI_API_KEY is not set. Weekly discovery is off.");
   schedule();
 });
