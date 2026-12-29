@@ -21,7 +21,7 @@ import {
   ArrowRight,
   MapPin,
   Clock3,
-  CalendarClock,
+  ChevronsLeft,
   X,
   ChevronRight,
   Send,
@@ -32,6 +32,7 @@ import {
   MessagesSquare,
 } from "lucide-react";
 import "./App.css";
+import Dashboard from "./Dashboard";
 import Landing from "./Landing";
 import { Traffic } from "./Traffic";
 import { usePage } from "./usePage";
@@ -151,32 +152,6 @@ function Brand({ inline = false }) {
     </a>
   );
 }
-function Chart({ n }) {
-  const p = [
-    "0,30 9,26 18,29 27,16 36,21 45,12 54,16 63,5 72,8 81,1",
-    "0,29 10,24 20,26 31,13 41,18 51,16 61,8 71,11 81,2",
-    "0,31 10,21 20,25 30,18 40,21 50,9 60,14 70,5 81,2",
-    "0,30 10,24 20,27 30,14 40,19 50,11 60,16 70,6 81,3",
-  ][n];
-  return (
-    <svg viewBox="-2 -2 86 44" className="chart">
-      <defs>
-        <linearGradient id={"c" + n} x2="0" y2="1">
-          <stop stopColor="currentColor" stopOpacity=".25" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={"0,40 " + p + " 81,40"} fill={"url(#c" + n + ")"} />
-      <polyline
-        points={p}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 let queue = Promise.resolve(),
   current = {}, // latest user data, including edits not sent yet
   pending = null; // latest edit waiting to be sent
@@ -215,6 +190,8 @@ async function squarePhoto(file) {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 function App() {
+  const [collapsed, collapse] = useState(false),
+    [stage, filterStage] = useState(-1);
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 60000);
@@ -318,7 +295,8 @@ function App() {
     );
   const home = page <= 0 && hash !== "#matches";
   function go(i, s = "") {
-    location.hash = encodeURIComponent(nav[i]);
+    location.hash = i === "matches" ? "matches" : encodeURIComponent(nav[i]);
+    filterStage(-1);
     open(false);
     show("");
     search(s);
@@ -410,10 +388,10 @@ function App() {
       )
       .sort(byDate);
   const visible = (
-    home || hash === "#matches"
+    hash === "#matches"
       ? matched
       : page === 6
-        ? tracking
+        ? tracking.filter((o) => stage < 0 || apps[o.id] === stage)
         : page === 7
           ? bookmarks
           : page === 8
@@ -517,6 +495,20 @@ function App() {
         <h2>My Application Progress</h2>
         {link(6, "View Applications")}
       </div>
+      {page === 6 && (
+        <select
+          aria-label="Application stage"
+          value={stage}
+          onChange={(e) => filterStage(+e.target.value)}
+        >
+          <option value="-1">All stages</option>
+          {statuses.map((s, i) => (
+            <option key={s} value={i}>
+              {s}
+            </option>
+          ))}
+        </select>
+      )}
       {statuses.map((s, i) => {
         const n = tracking.filter((o) => apps[o.id] === i).length;
         return (
@@ -531,15 +523,6 @@ function App() {
   );
   const opportunities = (
     <section className="list">
-      {home && (
-        <div className="row">
-          <h2>
-            <Sparkles className="blue" />
-            Opportunities Matched for You
-          </h2>
-          {link(1)}
-        </div>
-      )}
       <small className="sample">
         {matching
           ? "Matching opportunities to your profile…"
@@ -572,11 +555,10 @@ function App() {
           {sort ? "Earliest" : "Sort"}
         </button>
       </div>
-      {visible.slice(0, home ? 5 : undefined).map(card)}
+      {visible.map(card)}
       {!visible.length && (
         <p>No opportunities here yet. {link(1, "Explore all")}</p>
       )}
-      {home && link(1, "View All Opportunities")}
     </section>
   );
   const reminders = (
@@ -602,119 +584,33 @@ function App() {
     </section>
   );
   const dashboard = (
-    <>
-      <div className="row welcome">
-        <div>
-          <h1>
-            Good{" "}
-            {new Date(now).getHours() < 12
-              ? "morning"
-              : new Date(now).getHours() < 18
-                ? "afternoon"
-                : "evening"}
-            , {name.split(" ")[0]} 👋
-          </h1>
-          <p>Here are opportunities selected for your next big move.</p>
-        </div>
-        <button className="today" onClick={() => go(8)}>
-          <CalendarDays />
-          {format(now, {
-            weekday: "short",
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
-        </button>
-      </div>
-      <div className="metrics">
-        {[
-          "Matched Opportunities",
-          "Applications in Progress",
-          "Saved Opportunities",
-          "Upcoming Deadlines",
-        ].map((t, i) => {
-          const Icon = [Sparkles, FileText, Bookmark, CalendarClock][i];
-          return (
-            <button
-              key={t}
-              className={"metric color" + i}
-              onClick={() =>
-                i ? go([1, 6, 7, 8][i]) : (location.hash = "matches")
-              }
-            >
-              <div>
-                <i>
-                  <Icon />
-                </i>
-                {t}
-              </div>
-              <strong>
-                {
-                  [
-                    matched.length,
-                    tracking.filter((o) => apps[o.id] < 4).length,
-                    saved.length,
-                    deadlines.length,
-                  ][i]
-                }
-              </strong>
-              {demo && <Chart n={i} />}
-              <small>
-                {
-                  [
-                    matched.filter((o) => o.score >= 90).length +
-                      " strong matches",
-                    tracking.filter((o) => apps[o.id] === 0).length +
-                      " in preparation",
-                    bookmarks.filter((o) => !(o.id in apps)).length +
-                      " to explore",
-                    deadlines.filter((o) => o.days <= 7).length +
-                      " within 7 days",
-                  ][i]
-                }
-              </small>
-            </button>
-          );
-        })}
-      </div>
-      <div className="grid">
-        <div>
-          {opportunities}
-          {progress}
-        </div>
-        <aside>
-          <section className="profile">
-            <div className="identity">
-              {avatar}
-              <div>
-                <h2>{name}</h2>
-                <p>
-                  <MapPin />
-                  {profile.Location || "Add location"}
-                </p>
-              </div>
-            </div>
-            <div className="row">
-              <b>Profile completion</b>
-              <b className="blue">{complete}%</b>
-            </div>
-            <progress value={complete} max="100" />
-            <button className="primary" onClick={edit}>
-              {complete === 100 ? "Edit" : "Complete"} Profile <ArrowRight />
-            </button>
-          </section>
-          {reminders}
-          <section>
-            <h2>
-              <Sparkles className="blue" />
-              Application Assistant
-            </h2>
-            <p>Turn your experience into a tailored application.</p>
-            {link(9, "Start writing")}
-          </section>
-        </aside>
-      </div>
-    </>
+    <Dashboard
+      {...{
+        name,
+        avatar,
+        complete,
+        goals,
+        profile,
+        tracking,
+        apps,
+        matched,
+        bookmarks,
+        deadlines,
+        go,
+        edit,
+        show,
+        logo,
+        bookmark,
+        cats,
+        format,
+        matching,
+        progress,
+      }}
+      report={(i) => {
+        go(6);
+        filterStage(i);
+      }}
+    />
   );
   const selected = all.find((o) => o.id === target) || all[0];
   const assistant = (
@@ -1149,8 +1045,16 @@ function App() {
       ) : (
         <>
           {menu && <div className="shade" onClick={() => open(false)} />}
-          <nav className={menu ? "open" : ""}>
-            <Brand />
+          <nav className={(menu ? "open " : "") + (collapsed ? "compact" : "")}>
+            <div className="nav-logo">
+              <Brand />
+              <button
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                onClick={() => collapse(!collapsed)}
+              >
+                <ChevronsLeft />
+              </button>
+            </div>
             <div className="links">
               {nav.slice(0, admin ? 16 : 15).map((t, i) => {
                 const Icon = icons[i];
@@ -1170,10 +1074,12 @@ function App() {
                     )}
                     <button
                       className={(home ? 0 : page) === i ? "active" : ""}
+                      title={t}
+                      aria-label={t}
                       onClick={() => go(i)}
                     >
                       <Icon />
-                      {t}
+                      <span>{t}</span>
                       {i === 12 && !data.read && <em>1</em>}
                     </button>
                   </div>
@@ -1191,7 +1097,11 @@ function App() {
           </nav>
           <div className="workspace">
             <header>
-              <button className="mobile" onClick={() => open(true)}>
+              <button
+                aria-label="Open navigation"
+                className="mobile"
+                onClick={() => open(true)}
+              >
                 <Menu />
               </button>
               <h2>
@@ -1203,7 +1113,7 @@ function App() {
                 <Search />
                 <input
                   id="search"
-                  placeholder="Search scholarships, jobs, grants and opportunities..."
+                  placeholder="Search opportunities…"
                   value={q}
                   onChange={(e) => go(1, e.target.value)}
                 />
@@ -1215,10 +1125,11 @@ function App() {
                   <kbd>⌘ K</kbd>
                 )}
               </label>
-              <button onClick={() => go(9)}>
+              <button aria-label="Application assistant" onClick={() => go(9)}>
                 <MessagesSquare />
               </button>
               <button
+                aria-label="Notifications"
                 className={data.read ? "" : "unread"}
                 onClick={() => go(12)}
               >
@@ -1226,6 +1137,10 @@ function App() {
               </button>
               <button className="headuser" onClick={() => go(13)}>
                 {avatar}
+                <span>
+                  {name}
+                  <small>{demo ? "Demo account" : "Personal account"}</small>
+                </span>
                 <ChevronDown />
               </button>
             </header>

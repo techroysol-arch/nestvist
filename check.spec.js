@@ -384,3 +384,26 @@ test("production SEO, visitor tracking and admin report", async ({ page }) => {
     server.close();
   }
 });
+test("dashboard sidebar and stage reports", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("http://127.0.0.1:5173/#Dashboard");
+  await expect(page.locator(".overview")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: "/tmp/updated-dashboard.png" });
+  await page.getByLabel("Collapse sidebar").click();
+  await page.getByLabel("Expand sidebar").click();
+  await page.locator(".report").first().click();
+  await expect(page.getByLabel("Application stage")).toHaveValue("0");
+  await expect(page.locator("article")).toHaveCount(4);
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByText("View interviews").click();
+  await expect(page.getByLabel("Application stage")).toHaveValue("3");
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Open navigation").click();
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await expect(page.locator(".overview")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});
