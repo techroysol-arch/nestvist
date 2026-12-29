@@ -10,8 +10,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     (mode === "landing" ||
       (process.env.VERCEL &&
-        process.env.NESVIST_MODE !== "app" &&
-        !process.env.NESVIST_API_ORIGIN)) &&
+        process.env.NESVIST_MODE !== "app")) &&
       launchPage(),
     {
       name: "nesvist",
