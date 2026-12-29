@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="162 72 570 570" fill="#07194d">
+  <title>NESVIST</title>
+  <defs>
+    <linearGradient id="arc" gradientUnits="userSpaceOnUse" x1="199" y1="500" x2="420" y2="288">
+      <stop stop-color="#061649"/><stop offset=".34" stop-color="#07167c"/><stop offset=".68" stop-color="#005aff"/><stop offset="1" stop-color="#00ccff"/>
+    </linearGradient>
+    <linearGradient id="star" x2="0" y2="1">
+      <stop stop-color="#00bcff"/><stop offset=".6" stop-color="#0065ff"/><stop offset="1" stop-color="#0029dc"/>
+    </linearGradient>
+    <linearGradient id="accent" x2="1" y2="0" x1="0" y1="1">
+      <stop stop-color="#006aff"/><stop offset="1" stop-color="#00caff"/>
+    </linearGradient>
+    <path id="s" d="M1061 307Q1062 309 1046 350Q1045 353 1041 351C1000 332 920 325 920 356C920 392 1082 359 1082 446C1082 498 1032 522 965 522C923 522 879 511 859 493Q857 491 859 487L878 453Q880 449 884 452C934 484 1020 481 1020 451C1020 408 861 449 861 360C861 311 908 289 966 289C1005 289 1040 295 1061 307Z"/>
+  </defs>
+  <path fill="url(#arc)" d="M179 484V416C179 313 292 241 407 304C309 353 225 413 179 484Z"/>
+  <path fill="url(#arc)" d="M179 521C218 437 424 276 602 235C540 257 493 281 441 314C500 324 549 375 549 435V519Q549 521 547 521H496Q455 521 455 478V436C455 378 386 353 342 394C316 418 305 442 305 466Q305 521 251 521Z"/>
+  <path fill="url(#star)" d="M660 167L672 213L718 227L672 240L658 285L644 240L597 226L644 213Z"/>
+</svg>

@@ -1,0 +1,357 @@
+.orbit-art {
+  position: relative;
+  isolation: isolate;
+  pointer-events: none;
+  scale: calc(1 - var(--in) * 0.7);
+  rotate: calc(var(--in) * -32deg + var(--out) * 22deg);
+}
+.orbit-art:not(.faq-art) {
+  width: 15em;
+  height: 11em;
+  font-size: clamp(7px, min(0.82vw, 1.35vh), 16px);
+  margin: 0 auto 2.25em;
+}
+.art-ring {
+  position: absolute;
+  inset: 13% -12%;
+  border: 1px dashed #739efc;
+  border-radius: 50%;
+  rotate: -24deg;
+  z-index: -1;
+}
+.art-ring span {
+  position: absolute;
+  width: 0.84em;
+  height: 0.84em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 20%, #afffff, #1c88ff 55%, #0032d8);
+  box-shadow: 0 0 0 0.25em #548eff28;
+  offset-path: ellipse(50% 50% at center);
+}
+.orbit-art .art-star,
+.art-glint {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.5em;
+  height: 2.5em;
+  color: #1c63fc;
+  fill: #9cdcff;
+}
+.art-glint {
+  width: 1.5em;
+  height: 1.5em;
+  top: 79%;
+  left: -0.4em;
+  background: #4b9eff;
+  clip-path: polygon(
+    50% 0,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+}
+.art-main,
+.art-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.art-main {
+  left: 1.5em;
+  width: 10em;
+  height: 10em;
+  color: white;
+  rotate: -14deg;
+  background: radial-gradient(
+    ellipse at 26% 7%,
+    #97daff,
+    #3984ff 32%,
+    #175afe 60%,
+    #0d35cf 90%
+  );
+  box-shadow:
+    inset 0.2em 0.35em 0.6em #effaff99,
+    inset -0.3em -0.3em 0.8em #001d9477,
+    0 1.2em 2em #2a5eff44;
+}
+.art-main svg {
+  width: 75%;
+  height: 75%;
+  stroke-width: 1.35;
+  filter: drop-shadow(0 0.25em 0.15em #1442c688);
+}
+.art-badge {
+  bottom: 0;
+  right: 0.5em;
+  width: 5.9em;
+  height: 5.9em;
+  rotate: 12deg;
+  color: #2162ff;
+  background: linear-gradient(155deg, white 36%, #dbeaff);
+  box-shadow:
+    0 0.7em 1.7em #0d48c333,
+    inset 0 -0.3em 0.45em #adc8ff;
+}
+.art-badge svg {
+  width: 55%;
+  height: 55%;
+  stroke-width: 3;
+}
+.world-art .art-badge svg {
+  fill: #96dbff;
+}
+.explore-art .art-main svg {
+  fill: #97dcff40;
+  stroke-width: 1.6;
+}
+.plan-art .art-main {
+  width: 8.5em;
+  left: 2.3em;
+  border-radius: 1.75em;
+  padding: 2em 1.45em;
+}
+.plan-art .art-main span {
+  display: block;
+  width: 100%;
+  height: 0.78em;
+  border-radius: 1em;
+  background: white;
+  transform-origin: left;
+}
+.plan-art .art-main span:last-child {
+  width: 60%;
+  justify-self: start;
+}
+.launch-art .art-main {
+  left: 2.5em;
+  rotate: 0deg;
+}
+.launch-art .art-main svg {
+  fill: #bfebff;
+  stroke-width: 1.3;
+  width: 59%;
+  height: 59%;
+}
+.launch-art .art-star {
+  color: #8acfff;
+  fill: white;
+}
+.faq-bubble strong {
+  font-weight: inherit;
+}
+.answer-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #509aff;
+  opacity: 0;
+  z-index: -1;
+}
+.scene:has(.orbit-art) .block,
+.scene .closing {
+  padding-block: clamp(28px, 5vh, 70px);
+}
+@media (max-width: 850px) {
+  .orbit-art:not(.faq-art) {
+    font-size: clamp(5px, 1.6vw, 9px);
+  }
+  .partners small {
+    margin-bottom: 3vh;
+  }
+  .partners button {
+    min-height: 14vh;
+  }
+  .scene:has(.orbit-art) .block h2 {
+    margin-bottom: 26px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art-ring span {
+    animation: circle-art 7s linear infinite;
+  }
+  .art-star,
+  .art-glint,
+  .eyebrow svg {
+    animation: twinkle-art 3s ease-in-out infinite;
+  }
+  .art-glint {
+    animation-delay: -1.6s;
+  }
+  .art-main {
+    animation: buoy 5.2s ease-in-out infinite;
+  }
+  .art-badge {
+    animation: buoy 3.7s -1.8s ease-in-out infinite;
+  }
+  .faq-bubble strong {
+    animation: answer-pop 0.72s cubic-bezier(0.2, 0.7, 0.25, 1.3);
+  }
+  .faq .faq-reply {
+    animation:
+      faq-float 4s -2s infinite ease-in-out,
+      answer-pop 0.56s ease-out;
+  }
+  .answer-ripple {
+    animation: ripple 0.9s ease-out;
+  }
+  .faq-item [aria-expanded="true"] svg {
+    animation: answer-pop 0.55s ease-out;
+  }
+  .faq:before {
+    animation: dot-drift 12s linear infinite;
+  }
+  .explore-art .art-main svg {
+    animation: orient 6s infinite ease-in-out;
+  }
+  .plan-art .art-main span {
+    animation: write-line 4s ease-in-out infinite;
+  }
+  .plan-art .art-main span:nth-child(2) {
+    animation-delay: 0.32s;
+  }
+  .plan-art .art-main span:nth-child(3) {
+    animation-delay: 0.64s;
+  }
+  .plan-art .art-badge svg {
+    animation: draw-check 4s ease-in-out infinite;
+    stroke-dasharray: 32;
+  }
+  .launch-art .art-main svg {
+    animation: depart 5s ease-in-out infinite;
+  }
+  .routes g[transform] circle:first-child {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ping-point 3s ease-out infinite;
+  }
+  .routes g:nth-child(even) circle:first-child {
+    animation-delay: -1.5s;
+  }
+  .scene:not([data-visible]) :is(.orbit-art *, .routes circle, .eyebrow svg) {
+    animation-play-state: paused;
+  }
+  @keyframes circle-art {
+    to {
+      offset-distance: 100%;
+    }
+  }
+  @keyframes twinkle-art {
+    0%,
+    100% {
+      scale: 0.82;
+      rotate: -8deg;
+    }
+    50% {
+      scale: 1.15;
+      rotate: 12deg;
+    }
+  }
+  @keyframes buoy {
+    50% {
+      translate: 0 -0.8em;
+      transform: rotate(7deg);
+    }
+  }
+  @keyframes answer-pop {
+    0% {
+      scale: 0.45;
+      transform: rotate(-22deg);
+    }
+    65% {
+      scale: 1.14;
+      transform: rotate(7deg);
+    }
+    100% {
+      scale: 1;
+      transform: rotate(0);
+    }
+  }
+  @keyframes ripple {
+    from {
+      opacity: 0.8;
+      scale: 0.5;
+    }
+    to {
+      opacity: 0;
+      scale: 1.6;
+    }
+  }
+  @keyframes dot-drift {
+    to {
+      background-position: 22px 22px;
+    }
+  }
+  @keyframes orient {
+    0%,
+    100% {
+      rotate: -18deg;
+    }
+    36% {
+      rotate: 55deg;
+    }
+    58% {
+      rotate: 9deg;
+    }
+    72% {
+      rotate: 24deg;
+    }
+  }
+  @keyframes write-line {
+    0%,
+    6% {
+      scale: 0 1;
+    }
+    25%,
+    85% {
+      scale: 1 1;
+    }
+    100% {
+      scale: 0 1;
+    }
+  }
+  @keyframes draw-check {
+    0%,
+    37% {
+      stroke-dashoffset: 32;
+    }
+    55%,
+    90% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      stroke-dashoffset: -32;
+    }
+  }
+  @keyframes depart {
+    0%,
+    65%,
+    100% {
+      translate: 0 0;
+      opacity: 1;
+    }
+    78% {
+      translate: 65% -65%;
+      opacity: 0;
+    }
+    79% {
+      translate: -60% 60%;
+      opacity: 0;
+    }
+  }
+  @keyframes ping-point {
+    from {
+      scale: 0.55;
+      opacity: 0.55;
+    }
+    to {
+      scale: 1.8;
+      opacity: 0;
+    }
+  }
+}

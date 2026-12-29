@@ -1,0 +1,57 @@
+.traffic .row {
+  flex-wrap: wrap;
+}
+.traffic select {
+  width: auto;
+  margin-left: auto;
+}
+.traffic .totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-block: 22px;
+}
+.traffic .totals div {
+  background: #eef5ff;
+  border-radius: 13px;
+  padding: clamp(8px, 1.7vw, 24px);
+  color: #405476;
+  font-size: 13px;
+}
+.traffic strong {
+  display: block;
+  font-size: clamp(21px, 3vw, 36px);
+  color: #102448;
+  margin-top: 6px;
+}
+.traffic .bars {
+  height: 145px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  background: repeating-linear-gradient(#e4ecfa 0 1px, transparent 1px 36px);
+  border-bottom: 1px solid #c0d2f2;
+}
+.traffic .bars span {
+  flex: 1;
+  background: #2763ff;
+  border-radius: 4px 4px 0 0;
+}
+.traffic table {
+  width: 100%;
+  margin: 20px 0;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+}
+.traffic td,
+.traffic th {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.traffic :is(td, th):first-child {
+  text-align: left;
+}
+.traffic small {
+  line-height: 1.6;
+}
