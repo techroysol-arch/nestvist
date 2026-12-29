@@ -1,4 +1,9 @@
-import { FREE_MATCHES, EXTRA_MATCHES, FREE_APPLICATIONS, FREE_CREDITS } from "../server/plans.mjs";
+import {
+  FREE_MATCHES,
+  EXTRA_MATCHES,
+  FREE_APPLICATIONS,
+  FREE_CREDITS,
+} from "../server/plans.mjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -32,12 +37,27 @@ import "./Faq.css";
 import "./Illustrations.css";
 import "./AiGuide.css";
 
+import {
+  NextYes,
+  CopilotFilm,
+  WorldTour,
+  Audacity,
+  Compare,
+  Beyond,
+} from "./Stories";
+
 const scenes = [
   "Welcome",
   "How it works",
+  "AI copilot video",
+  "Your next yes",
   "Organizations",
+  "Around the world",
   "Our mission",
   "Categories",
+  "Hidden opportunities",
+  "Before and after",
+  "Audacity",
   "FAQs",
   "Get started",
 ];
@@ -60,8 +80,8 @@ function useScenes(onGuideScroll) {
         if (panel.id === "how") onGuideScroll(panel, top);
         panel.toggleAttribute("data-visible", bottom > 0 && top < height);
         // Keep tall panels at rest while their content fills the viewport.
-        const enter = Math.max(0, Math.min(1, top / height));
-        const leave = Math.max(0, Math.min(1, 1 - bottom / height));
+        const enter = Math.max(0, Math.min(1, Math.round(top) / height));
+        const leave = Math.max(0, Math.min(1, 1 - Math.round(bottom) / height));
         panel.style.setProperty("--in", motion.matches ? 0 : enter.toFixed(4));
         panel.style.setProperty("--out", motion.matches ? 0 : leave.toFixed(4));
       });
@@ -332,7 +352,7 @@ function GuideSlide({ launch, index: selected, outgoing = false, go }) {
   );
 }
 
-function AiGuide({ launch,go, Brand, transition, onSettled }) {
+function AiGuide({ launch, go, Brand, transition, onSettled }) {
   const selected = transition.index;
   const guide = useRef(null);
   function select(index, direction = Math.sign(index - selected)) {
@@ -415,14 +435,20 @@ function AiGuide({ launch,go, Brand, transition, onSettled }) {
             }}
           >
             {transition.previous !== null && (
-              <GuideSlide launch={launch}
+              <GuideSlide
+                launch={launch}
                 index={transition.previous}
                 outgoing
                 go={go}
                 key={transition.previous}
               />
             )}
-            <GuideSlide launch={launch} index={selected} go={go} key={selected} />
+            <GuideSlide
+              launch={launch}
+              index={selected}
+              go={go}
+              key={selected}
+            />
           </div>
         </div>
         <div className="guide-scroll-line" aria-hidden="true" />
@@ -621,7 +647,8 @@ export default function Landing({
   }
   const cta = (
     <button className="primary" onClick={start}>
-      {launch ? "Preview matches" : demo ? "Get Started" : "Dashboard"} <ArrowRight />
+      {launch ? "Preview matches" : demo ? "Get Started" : "Dashboard"}{" "}
+      <ArrowRight />
     </button>
   );
   const how = (
@@ -652,6 +679,14 @@ export default function Landing({
             <div className={"navigation " + (menu ? "expanded" : "")}>
               <button onClick={() => go(1)}>Discover Opportunities</button>
               {how}
+              <button
+                onClick={() => {
+                  open(false);
+                  jump(2);
+                }}
+              >
+                Watch demo
+              </button>
               {["Students", "Professionals", "Entrepreneurs"].map((t, i) => (
                 <button key={t} onClick={() => go(i + 2)}>
                   For {t}
@@ -693,9 +728,9 @@ export default function Landing({
                 <span>Matched to You.</span>
               </h1>
               <p>
-                NESVIST AI searches the web for scholarships, jobs, internships, grants and
-                fellowships worldwide. See why you match, what you need and how
-                to apply.
+                NESVIST AI searches the web for scholarships, jobs, internships,
+                grants and fellowships worldwide. See why you match, what you
+                need and how to apply.
               </p>
               <div className="actions">
                 <button className="primary" onClick={() => go(1)}>
@@ -714,7 +749,8 @@ export default function Landing({
           Scroll to explore <ChevronDown />
         </button>
       </div>
-      <AiGuide launch={launch}
+      <AiGuide
+        launch={launch}
         go={go}
         Brand={Brand}
         transition={guideStep}
@@ -724,6 +760,8 @@ export default function Landing({
           )
         }
       />
+      <CopilotFilm />
+      <NextYes />
       <div className="scene organizations">
         <div className="partners wrap">
           <OrbitArt variant="world-art">
@@ -755,6 +793,7 @@ export default function Landing({
           </div>
         </div>
       </div>
+      <WorldTour />
       <div className="scene universe">
         <div className="stars" aria-hidden="true" />
         <div className="trajectory">
@@ -794,6 +833,9 @@ export default function Landing({
           </div>
         </div>
       </div>
+      <Beyond />
+      <Compare />
+      <Audacity />
       <Faq />
       <div className="scene finale">
         <div className="closing">
@@ -812,8 +854,16 @@ export default function Landing({
         <footer className="wrap">
           <Brand />
           {how}
-          {launch ? <button onClick={() => jump(0)}>Back to top</button> : <button onClick={() => go(0)}>Dashboard</button>}
-          {launch ? <button onClick={() => jump(5)}>FAQs</button> : <button onClick={() => go(14)}>Help & Support</button>}
+          {launch ? (
+            <button onClick={() => jump(0)}>Back to top</button>
+          ) : (
+            <button onClick={() => go(0)}>Dashboard</button>
+          )}
+          {launch ? (
+            <button onClick={() => jump(scenes.indexOf("FAQs"))}>FAQs</button>
+          ) : (
+            <button onClick={() => go(14)}>Help & Support</button>
+          )}
         </footer>
       </div>
     </div>

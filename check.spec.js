@@ -3,8 +3,8 @@ test("dashboard", async ({ page: p }) => {
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto("http://127.0.0.1:5173/#Dashboard");
   await expect(p.locator("article").first()).toBeVisible();
-  const quote=p.locator(".courage strong");
-  const first=await quote.innerText();
+  const quote = p.locator(".courage strong");
+  const first = await quote.innerText();
   await p.getByLabel("Next encouraging quote").click();
   await expect(quote).not.toHaveText(first);
   await p.screenshot({ path: "/tmp/d.png" });
@@ -58,7 +58,7 @@ test("public home", async ({ page: p }) => {
 test("full screen landing sections", async ({ page }) => {
   await page.goto("http://127.0.0.1:5173/");
   const panels = page.locator(".scene");
-  await expect(panels).toHaveCount(7);
+  await expect(panels).toHaveCount(13);
   await page.locator(".scroll-cue").click();
   await expect(page.locator(".scene-nav button").nth(1)).toHaveAttribute(
     "aria-current",
@@ -68,7 +68,7 @@ test("full screen landing sections", async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.evaluate(() => document.fonts.ready);
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 13; i++) {
       const panel = panels.nth(i);
       await panel.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
       await expect
@@ -77,7 +77,7 @@ test("full screen landing sections", async ({ page }) => {
         )
         .toBeLessThan(0.5);
       await expect(panel).toHaveCSS("--in", "0.0000");
-      if (i === 3) {
+      if (i === 6) {
         const samples = await panel.evaluate((el) => {
           const ship = el.querySelector(".spacecraft");
           const text = el.querySelector("blockquote").getBoundingClientRect();
@@ -177,7 +177,7 @@ test("landing illustrations respond to motion preferences", async ({
   await expect(art).toHaveCount(5);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const i of [1, 2, 4, 5, 6]) {
+    for (const i of [1, 4, 7, 11, 12]) {
       const panel = page.locator(".scene").nth(i);
       await panel.evaluate((el) => el.scrollIntoView());
       await expect(panel).toHaveAttribute("data-visible", "");
@@ -451,39 +451,76 @@ test("application links distinguish automatic consideration, examples and direct
   );
 });
 
-test("browse global internships and cycle through quotes", async ({page})=>{
+test("browse global internships and cycle through quotes", async ({ page }) => {
   await page.goto("http://127.0.0.1:5173/#Dashboard");
-  await expect(page.locator(".courage strong")).toContainText("delusional confidence");
+  await expect(page.locator(".courage strong")).toContainText(
+    "delusional confidence",
+  );
   await page.getByLabel("Previous encouraging quote").click();
-  await expect(page.locator(".courage strong")).toContainText("honest on your CV");
-  await page.getByRole("button",{name:"Global Internships",exact:true}).first().click();
+  await expect(page.locator(".courage strong")).toContainText(
+    "honest on your CV",
+  );
+  await page
+    .getByRole("button", { name: "Global Internships", exact: true })
+    .first()
+    .click();
   await expect(page.locator(".list")).not.toContainText("Sample");
-  await expect(page.locator("article").first().or(page.getByText(/No current internships/))).toBeVisible();
-  await expect(page.locator("article").filter({hasNotText:"Internship"})).toHaveCount(0);
+  await expect(
+    page
+      .locator("article")
+      .first()
+      .or(page.getByText(/No current internships/)),
+  ).toBeVisible();
+  await expect(
+    page.locator("article").filter({ hasNotText: "Internship" }),
+  ).toHaveCount(0);
 });
 
-test("Google button works across signup and sign-in without sending a code",async({page})=>{
-  await page.route("**/api/load",async route=>{
-    const response=await route.fetch();
-    await route.fulfill({response,json:{...await response.json(),google:"test.apps.googleusercontent.com"}});
+test("Google button works across signup and sign-in without sending a code", async ({
+  page,
+}) => {
+  await page.route("**/api/load", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: {
+        ...(await response.json()),
+        google: "test.apps.googleusercontent.com",
+      },
+    });
   });
-  await page.route("https://accounts.google.com/gsi/client",route=>route.fulfill({contentType:"application/javascript",body:`
+  await page.route("https://accounts.google.com/gsi/client", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `
     window.google={accounts:{id:{initialize(opts){this.opts=opts},renderButton(el){
       const b=document.createElement("button");b.type="button";b.textContent="Continue with Google";
       b.onclick=()=>this.opts.callback({credential:"test-token"});el.append(b);
-    }}}}`}));
-  await page.route("**/api/google",route=>route.fulfill({json:{ok:route.request().postDataJSON().credential==="test-token"}}));
+    }}}}`,
+    }),
+  );
+  await page.route("**/api/google", (route) =>
+    route.fulfill({
+      json: { ok: route.request().postDataJSON().credential === "test-token" },
+    }),
+  );
   await page.goto("http://127.0.0.1:5173/");
   await page.getByText("Get Started").first().click();
-  const dialog=page.getByRole("dialog");
-  await expect(dialog.getByRole("button",{name:"Continue with Google"})).toBeVisible();
-  await dialog.getByText("Sign In",{exact:true}).click();
-  await dialog.getByRole("button",{name:"Continue with Google"}).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+  await dialog.getByText("Sign In", { exact: true }).click();
+  await dialog.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page).toHaveURL(/#Dashboard$/);
 });
 
-test("public site survives a missing API and blocks account actions",async({page})=>{
-  await page.route("**/api/load",r=>r.fulfill({status:404,body:"NOT_FOUND"}));
+test("public site survives a missing API and blocks account actions", async ({
+  page,
+}) => {
+  await page.route("**/api/load", (r) =>
+    r.fulfill({ status: 404, body: "NOT_FOUND" }),
+  );
   await page.goto("http://127.0.0.1:5173/");
   await expect(page.locator("h1")).toContainText("Matched to You");
   await page.getByText("Get Started").first().click();
@@ -492,30 +529,104 @@ test("public site survives a missing API and blocks account actions",async({page
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("landing-only Vercel build needs no account APIs", async ({page})=>{
- const {build}=await import("vite");
- const {default:express}=await import("express");
- const {mkdtemp,rm}=await import("node:fs/promises");
- const {tmpdir}=await import("node:os");
- const dir=await mkdtemp(tmpdir()+"/nesvist-launch-");
- await build({mode:"landing",logLevel:"silent",build:{outDir:dir,emptyOutDir:true}});
- const app=express().use(express.static(dir));
- const server=await new Promise(resolve=>{
-    const s=app.listen(0,"127.0.0.1",()=>resolve(s));
- });
- try{
-   const requests=[];
-   page.on("request",r=>{if(/\/api\/|supabase\.co/.test(r.url()))requests.push(r.url())});
-   await page.goto("http://127.0.0.1:"+server.address().port+"/");
-   await expect(page.locator("h1")).toContainText("Matched to You");
-   await expect(page.getByText("Sign In",{exact:true})).toHaveCount(0);
-   await page.getByRole("button",{name:"Preview matches"}).first().click();
-   await expect(page.getByRole("dialog")).toContainText("Sample opportunities");
-   await page.keyboard.press("Escape");
-   await page.setViewportSize({width:390,height:844});
-   await page.locator(".pin0").click();
-   await expect(page.getByRole("dialog")).toContainText("Clarendon");
-   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-   expect(requests).toEqual([]);
- }finally{server.close();await rm(dir,{recursive:true,force:true})}
+test("landing-only Vercel build needs no account APIs", async ({ page }) => {
+  const { build } = await import("vite");
+  const { default: express } = await import("express");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(tmpdir() + "/nesvist-launch-");
+  await build({
+    mode: "landing",
+    logLevel: "silent",
+    build: { outDir: dir, emptyOutDir: true },
+  });
+  const app = express().use(express.static(dir));
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, "127.0.0.1", () => resolve(s));
+  });
+  try {
+    const requests = [];
+    page.on("request", (r) => {
+      if (/\/api\/|supabase\.co/.test(r.url())) requests.push(r.url());
+    });
+    await page.goto("http://127.0.0.1:" + server.address().port + "/");
+    await expect(page.locator("h1")).toContainText("Matched to You");
+    await expect(page.getByText("Sign In", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Preview matches" }).first().click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "Sample opportunities",
+    );
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".pin0").click();
+    await expect(page.getByRole("dialog")).toContainText("Clarendon");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    expect(requests).toEqual([]);
+  } finally {
+    server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("new stories, globe, video and comparisons", async ({ page }) => {
+  await page.goto("http://127.0.0.1:5173/");
+  await page.evaluate(() => document.fonts.ready);
+  const select = async (name) => {
+    const target = page.locator(".scene." + name);
+    await target.evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+    await expect(target).toHaveAttribute("data-visible", "");
+    return target;
+  };
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of [
+      "film",
+      "next-yes",
+      "tour",
+      "beyond",
+      "compare",
+      "audacity",
+    ]) {
+      const el = await select(name);
+      await page.waitForTimeout(220);
+      if (name === "tour") await page.waitForTimeout(850);
+      await page.screenshot({ path: "/tmp/story-" + name + width + ".png" });
+      expect(
+        await el.evaluate((e) => e.scrollWidth <= e.clientWidth + 3),
+      ).toBeTruthy();
+    }
+  }
+  await select("next-yes");
+  await page.getByLabel("Next letter").click();
+  await expect(page.locator(".mail-paper")).toContainText("funded");
+  await select("tour");
+  await page.getByRole("button", { name: "Asia", exact: true }).click();
+  await expect(page.locator(".map-listing")).toContainText("Seoul");
+  await select("compare");
+  await page.getByRole("button", { name: "Before", exact: true }).click();
+  await expect(page.locator(".comparison")).toHaveClass(/before/);
+  await select("beyond");
+  await page.locator(".path-menu button").last().click();
+  await expect(page.locator(".pass-card")).toContainText("volunteering");
+  await select("audacity");
+  await page.getByLabel("Next quote", { exact: true }).click();
+  await expect(page.locator(".confidence blockquote")).toContainText(
+    "strangers",
+  );
+  await expect(page.locator(".confidence blockquote")).toBeInViewport();
+  await page.getByLabel("Next quote", { exact: true }).click();
+  await expect(page.locator(".confidence blockquote")).toContainText(
+    "actually worked",
+  );
+  await expect(page.locator(".confidence blockquote")).toBeInViewport();
+  const film = await select("film");
+  const video = film.locator("video");
+  await video.evaluate((v) => v.play());
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(0);
+  await select("tour");
+  await expect.poll(() => video.evaluate((v) => v.paused)).toBeTruthy();
 });
