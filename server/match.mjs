@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { sql } from "./db.mjs";
+import { sql, transaction } from "./db.mjs";
 import { aiEnabled, ask } from "./ai.mjs";
 
 const DAY = 86400000;
@@ -83,7 +83,7 @@ export function ruleScore(data, listing) {
 
 // Listings one user should see, each with a stored AI match or a rule score.
 export async function listFor(email, data, now = Date.now()) {
-  const demo = email.startsWith("demo-");
+  const demo = !email.includes("@");
   const kept = new Set(
     [...(data.saved || []), ...Object.keys(data.apps || {})].map(Number),
   );
@@ -159,7 +159,7 @@ function allowed(email, limit) {
 // Scores a user's best rule-based candidates with AI. Skips unchanged input.
 // limit caps AI calls per hour, since profile edits can trigger them.
 export async function matchUser(email, { limit = Infinity } = {}) {
-  if (!aiEnabled() || email.startsWith("demo-")) return false;
+  if (!aiEnabled() || !email.includes("@")) return false;
   const user = await sql("SELECT data,matchkey FROM users WHERE email=?").get(
     email,
   );
@@ -231,17 +231,22 @@ export async function matchUser(email, { limit = Infinity } = {}) {
     (m) => ids.delete(m.id) && Number.isFinite(m.score),
   );
   if (!valid.length) throw Error("AI matching returned no usable scores");
-  await sql("DELETE FROM matches WHERE email=?").run(email);
-  const insert = sql("INSERT INTO matches VALUES(?,?,?,?)");
-  for (const m of valid) {
-    const score = Math.round(Math.max(0, Math.min(99, m.score)));
-    await insert.run(
-      email,
-      m.id,
-      m.eligible ? score : Math.min(score, 20),
-      String(m.reason).slice(0, 240),
-    );
-  }
-  await sql("UPDATE users SET matchkey=? WHERE email=?").run(matchkey, email);
-  return true;
+  // Do not overwrite scores after a profile edit while the AI request was in flight.
+  return transaction(async () => {
+    const result = await sql("UPDATE users SET matchkey=? WHERE email=? AND data=?")
+      .run(matchkey, email, user.data);
+    if (!result.changes) return false;
+    await sql("DELETE FROM matches WHERE email=?").run(email);
+    const insert = sql("INSERT INTO matches VALUES(?,?,?,?)");
+    for (const m of valid) {
+      const score = Math.round(Math.max(0, Math.min(99, m.score)));
+      await insert.run(
+        email,
+        m.id,
+        m.eligible ? score : Math.min(score, 20),
+        String(m.reason).slice(0, 240),
+      );
+    }
+    return true;
+  });
 }

@@ -71,7 +71,13 @@ The API applies per-process, per-address request limits. Use shared edge limits 
 
 The default Vercel deployment builds just the public site with `npm run build:landing` and serves `dist`. It includes sample previews, robots.txt and the sitemap. No connection to a database, Google, analytics, or a payment processor is needed. Set SITE_URL for a different public origin. Leave NESVIST_MODE unset. Use the project root and remove dashboard build command overrides.
 
-### Activating Supabase later
+### Checking the Supabase backend
+
+Run `node --test test/supabase.test.mjs` for an offline check of both migrations, account linking and file policies. It uses embedded Postgres with simulated Auth and Storage.
+
+For a new, empty hosted project, use `npm run check:supabase -- --initialize` after setting the variables below. This applies both migrations in one transaction and refuses to overwrite an existing schema, bucket or document policies. Skip initialization if you already applied the SQL files. Preserve your local SQLite path separately, clear `NESVIST_DB` and set `NESVIST_PG_URL`, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the gitignored `.env.local`. Use the standard hosted project URL and an `sb_publishable_` key. Run `npm run check:supabase`. This checks configuration format and reads database metadata in a read-only transaction. It does not sign in, validate the key against Auth, transfer data or enable production. Keep database credentials out of chat and source control.
+
+### Activating Supabase
 
 1. Create a Supabase project and apply the SQL files under `supabase/migrations` in numerical order once. Keep the nesvist schema private. Use a new project with mandatory email confirmation. Enable Google in Supabase Auth and register the Supabase callback URL displayed there in Google Cloud. Set the Auth site URL to https://nestvist.vercel.app and allow its root as a redirect. Enable email links and configure SMTP for production email.
 2. To carry over the local records, back up the SQLite file and pause writes. Run `node server/migrate.mjs` to inspect counts. Set NESVIST_PG_URL in your local shell to the Supabase pooler URI with a URL-encoded password. Run `node server/migrate.mjs --apply` once before accepting traffic. NESVIST_DB can designate the local source file for this command only. It refuses nonempty target tables. The import omits demo and unverified accounts, passwords, sessions, and codes. Verified users link with the same confirmed email on first login. Existing inline attachments should be downloaded and removed before migration, then uploaded to private Storage after login.

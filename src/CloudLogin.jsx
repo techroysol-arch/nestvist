@@ -8,7 +8,7 @@ export default function CloudLogin({ signup }) {
     setBusy(true);
     setNotice("");
     try {
-      await enter(email);
+      await enter(email, signup);
       if (email)
         setNotice("Open the sign-in link in your email on this device.");
     } catch (e) {
@@ -24,18 +24,33 @@ export default function CloudLogin({ signup }) {
         start(e.currentTarget.email.value.trim());
       }}
     >
-      <h2>{signup ? "Create account" : "Sign In"}</h2>
       <button
-        className="primary"
+        className="auth-google"
         type="button"
         disabled={busy}
         onClick={() => start()}
       >
-        Continue with Google
+        <img src="/google.com.png" width="24" height="24" alt="" /> Continue
+        with Google
       </button>
-      <p>Or sign in with an email link</p>
-      <input type="email" name="email" placeholder="Email" required />
-      <button disabled={busy}>Email me a link</button>
+      <div className="auth-divider">or</div>
+      <label>
+        Email address
+        <input
+          type="email"
+          name="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          required
+        />
+      </label>
+      <button className="primary" disabled={busy}>
+        {busy
+          ? "Connecting…"
+          : signup
+            ? "Email me a sign-up link"
+            : "Email me a sign-in link"}
+      </button>
       {notice && <p role="status">{notice}</p>}
     </form>
   );

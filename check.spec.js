@@ -36,7 +36,9 @@ test("profile and filters", async ({ page: p }) => {
   await p.locator(".brand").first().click();
   await expect(p.locator("h1")).toContainText("Matched to You");
   await p.getByText("Get Started").first().click();
-  await expect(p.getByRole("dialog")).toContainText("Create account");
+  await expect(p).toHaveURL(/#signup$/);
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  await expect(p.getByRole("heading", { name: "Create account" })).toBeVisible();
 });
 test("public home", async ({ page: p }) => {
   await p.goto("http://127.0.0.1:5173/");
@@ -519,7 +521,7 @@ test("Google button works across signup and sign-in without sending a code", asy
   );
   await page.goto("http://127.0.0.1:5173/");
   await page.getByText("Get Started").first().click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("main");
   await expect(
     dialog.getByRole("button", { name: "Continue with Google" }),
   ).toBeVisible();
@@ -696,4 +698,41 @@ test("footer legal pages and social icons", async ({ page }) => {
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
     await page.getByText("Back to home").click();
   }
+});
+
+test("first authenticated dashboard keeps onboarding open", async ({ page }) => {
+  await page.route("**/api/load", route => route.fulfill({
+    json: { user: "demo-member@example.org", authId: "new-member", data: {}, list: [] },
+  }));
+  await page.goto("http://127.0.0.1:5173/");
+  await expect(page).toHaveURL(/#Dashboard$/);
+  await expect(page.getByRole("heading", { name: "Personal information" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your goals" })).toBeVisible();
+  await page.getByText("Go to dashboard").click();
+  await expect(page.getByText("Personal account").first()).toBeVisible();
+});
+
+test("new members can open live alternatives without a close match", async ({ page }) => {
+  await page.route("**/api/load", r => r.fulfill({ json: {
+    user: "new@example.org", data: { profile: {}, goals: [0] },
+    list: [{id: 123, live:true, title:"Design internship", org:"Provider", type:4, place:"Remote", match:{score:40,reasons:[]}, url:"https://example.org/apply"}]
+  }}));
+  await page.goto("http://127.0.0.1:5173/#Dashboard");
+  await expect(page.getByText("Explore open opportunities")).toBeVisible();
+  await page.getByText("Design internship", {exact:true}).click();
+  await expect(page.getByRole("dialog").locator('a[href="https://example.org/apply"]')).toBeVisible();
+});
+
+test("sign-up and sign-in are addressable pages", async ({ page }) => {
+  await page.route("**/api/load", r => r.fulfill({ json: {user:"demo-123",data:{},list:[]} }));
+  await page.goto("http://127.0.0.1:5173/#signup");
+  await page.reload();
+  await expect(page.getByRole("heading", {name:"Create account"})).toBeVisible();
+  await page.getByRole("link", {name:"Sign In", exact:true}).click();
+  await expect(page).toHaveURL(/#signin$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole("heading", {name:"Create account"})).toBeVisible();
 });

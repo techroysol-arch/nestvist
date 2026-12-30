@@ -32,6 +32,7 @@ function limited(key, max) {
 }
 const limits = {
   load: 100,
+  calendar: 30,
   visit: 240,
   analytics: 60,
   signup: 6,

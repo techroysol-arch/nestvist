@@ -10,6 +10,7 @@
     "start": "node server/index.mjs",
     "discover": "node server/discover.mjs",
     "analytics": "node server/report.mjs",
+    "check:supabase": "node server/check-supabase.mjs",
     "test": "node --test test/*.test.mjs",
     "lint": "oxlint",
     "preview": "vite preview"

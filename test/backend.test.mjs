@@ -148,6 +148,11 @@ test("sign up, discover, then see tailored matches", async () => {
 
   // The next edition replaces the listing and keeps its id.
   const { id } = list.find((l) => l.title.startsWith("Climate"));
+  const member = await user("load");
+  assert.deepEqual(await user("save", { ...member.data, saved: [id] }), {});
+  const { calendar } = await user("calendar", { saved: [] });
+  assert.match(calendar, /Climate Scholarship/);
+  assert.doesNotMatch(calendar, /Solar Futures Award/);
   found = [item("Climate Scholarship 2028", "https://acme.org/climate-2028")];
   const again = await runDiscovery({ log() {}, read: async () => ({ status: 200, body: "climate scholarship" }) });
   assert.equal(again.kinds.Scholarship.updated, 1);
@@ -211,6 +216,7 @@ test("each profile edit rematches, up to ten an hour", async () => {
   let list;
   for (let i = 0; i < 12; i++) {
     await user("save", { profile: { Interests: "topic" + i }, goals: [0] });
+    if (i === 2) assert.ok(!(await user("load")).list.some(l => l.match?.ai));
     ({ list } = await user("match"));
     if (i === 1) assert.ok(list.some((l) => l.match?.ai));
   }

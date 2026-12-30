@@ -13,12 +13,12 @@ export async function sessionHeaders() {
   if (error) throw error;
   return session ? { Authorization: "Bearer " + session.access_token } : {};
 }
-export async function enter(email) {
+export async function enter(email, signup) {
   const redirectTo = location.origin + "/";
   const { error } = email
     ? await cloud.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: redirectTo },
+        options: { emailRedirectTo: redirectTo, shouldCreateUser: signup },
       })
     : await cloud.auth.signInWithOAuth({
         provider: "google",

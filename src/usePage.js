@@ -1,14 +1,18 @@
+import { authTitles, authMode } from "./authRoutes";
 import { sessionHeaders } from "./cloud";
 import { useEffect } from "react";
 const title = document.title;
 export function usePage(hash, nav, ready) {
   const page = nav.findIndex((t) => hash === "#" + encodeURIComponent(t));
   const landing = ["", "#welcome", "#how"].includes(hash);
-  const route = landing
-    ? "Homepage"
-    : hash === "#matches"
-      ? "Matches"
-      : nav[page] || "Not found";
+  const mode = authMode(hash);
+  const route = mode
+    ? authTitles[mode]
+    : landing
+      ? "Homepage"
+      : hash === "#matches"
+        ? "Matches"
+        : nav[page] || "Not found";
   useEffect(() => {
     document.title = landing ? title : route + " | NESVIST";
     document.querySelector('meta[name="robots"]').content = landing
@@ -22,17 +26,19 @@ export function usePage(hash, nav, ready) {
       navigator.globalPrivacyControl
     )
       return;
-    const area = landing
-      ? "Homepage"
-      : page === 0
-        ? "Dashboard"
-        : page < 6 || page === 18
-          ? "Discovery"
-          : page === 9 || page === 16
-            ? "Assistant"
-            : page < 10
-              ? "Applications"
-              : "Account";
+    const area = mode
+      ? "Account"
+      : landing
+        ? "Homepage"
+        : page === 0
+          ? "Dashboard"
+          : page < 6 || page === 18
+            ? "Discovery"
+            : page === 9 || page === 16
+              ? "Assistant"
+              : page < 10
+                ? "Applications"
+                : "Account";
     try {
       const now = Date.now();
       const start =
@@ -51,6 +57,6 @@ export function usePage(hash, nav, ready) {
     } catch {
       /* Skip tracking when browser storage is unavailable. */
     }
-  }, [ready, route, landing, page]);
+  }, [ready, route, landing, page, mode]);
   return { page, landing, missing: route === "Not found" };
 }

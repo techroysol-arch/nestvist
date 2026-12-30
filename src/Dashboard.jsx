@@ -52,6 +52,7 @@ export default function Dashboard({
   tracking,
   apps,
   matched,
+  alternatives,
   bookmarks,
   deadlines,
   go,
@@ -77,9 +78,10 @@ export default function Dashboard({
         .filter(Boolean),
     ),
   ];
-  const recommendations = matched.filter(
+  const suggestions = matched.filter(
     (item) => item.live || item.title !== "Google for Startups Accelerator",
   );
+  const recommendations = suggestions.length ? suggestions : alternatives;
   const goalMatch = matched.filter((o) => o.score >= 80).length;
   const total = tracking.length;
   const reports = ["Preparing", "Applied", "Under Review"];
@@ -144,9 +146,12 @@ export default function Dashboard({
           </div>
         </div>
         <div className="block-title">
-          <h2>Recommended for You</h2>
+          <h2>{suggestions.length ? "Recommended for You" : "Explore open opportunities"}</h2>
           <button onClick={() => go(1)}>View all</button>
         </div>
+        {!suggestions.length && alternatives.length > 0 && (
+          <p>No close matches yet. These openings are outside your current preferences. <button className="link" onClick={edit}>Update profile</button></p>
+        )}
         <div className="rec-grid">
           {recommendations.slice(0, 3).map((o) => (
             <article className="panel recommendation" key={o.id}>
@@ -166,6 +171,7 @@ export default function Dashboard({
               </button>
               <small>
                 {o.org} · {o.place}
+                {o.sourceUrl && <> · via <a href={o.sourceUrl} target="_blank" rel="noopener">{o.source}</a></>}
               </small>
               <div className="rec-tags">
                 <span>{o.fund}</span>
@@ -182,7 +188,7 @@ export default function Dashboard({
           ))}
           {!recommendations.length && (
             <div className="panel empty">
-              No new matches yet.{" "}
+              No current listings are available.{" "}
               <button onClick={() => go(1)}>
                 Explore opportunities <ArrowRight />
               </button>

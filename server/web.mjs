@@ -48,6 +48,10 @@ export function metadata(html, req) {
   );
 }
 export function headers(req, res, next) {
+  const project = process.env.VITE_SUPABASE_URL || "";
+  const authOrigin = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(project)
+    ? " " + new URL(project).origin
+    : "";
   res.removeHeader("X-Powered-By");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -61,7 +65,7 @@ export function headers(req, res, next) {
     res.setHeader("Strict-Transport-Security", "max-age=31536000");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://accounts.google.com" + authOrigin + "; frame-src https://accounts.google.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   );
   next();
 }

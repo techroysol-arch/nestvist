@@ -1,3 +1,5 @@
+import AuthPage from "./AuthPage";
+import { authMode, authTitles } from "./authRoutes";
 import { cloud, sessionHeaders, vault } from "./cloud";
 import CloudLogin from "./CloudLogin";
 import { rows } from "./examples";
@@ -188,6 +190,8 @@ async function api(a, data = {}) {
     // Lets small saves outlive a reload. Browsers cap these at 64 KB in total.
     keepalive: a === "save" && new Blob([body]).size < 30000,
   });
+  if (r.status === 401) throw Error("Session expired. Sign in again.");
+  if (r.status === 503) throw Error("Account service unavailable. Please retry.");
   if (r.status === 429)
     throw Error("Too many requests. Please wait one minute.");
   if (!r.ok)
@@ -268,7 +272,8 @@ function App() {
     [hash, route] = useState(location.hash),
     [q, search] = useState(""),
     [menu, open] = useState(false),
-    [modal, show] = useState(""),
+    [overlay, setOverlay] = useState(""),
+    [onboarding, setOnboarding] = useState(false),
     [step, next] = useState(0),
     [filter, choose] = useState(-1),
     [sort, order] = useState(false),
@@ -278,6 +283,20 @@ function App() {
     [email, address] = useState(""),
     [aiScores, rank] = useState({}),
     [matching, busy] = useState(false);
+  const mode = authMode(hash);
+  const modal = mode || overlay;
+  function show(next) {
+    if (typeof next === "string" && Object.hasOwn(authTitles, next)) {
+      setOverlay("");
+      location.hash = next;
+    } else {
+      if (next !== "profile") setOnboarding(false);
+      setOverlay(next);
+    }
+  }
+  useEffect(() => {
+    if (onboarding) window.scrollTo(0, 0);
+  }, [onboarding, step]);
   // Rematch however the profile form is closed, not only on Finish.
   useEffect(() => {
     if (modal === "profile")
@@ -290,17 +309,22 @@ function App() {
       .then((v) => {
         if (cloud && location.search.includes("code="))
           history.replaceState(null, "", "/");
-        if (v.authId && !location.hash) {
-          location.hash = "Dashboard";
+        if (v.authId && (!location.hash || authMode(location.hash))) {
+          // A hashchange event would immediately close first-time onboarding.
+          history.replaceState(null, "", "#Dashboard");
           route("#Dashboard");
         }
         current = v.data;
         set(v);
-        if (!v.data.profile && !v.user.startsWith("demo-")) show("profile");
+        if (!v.data.profile && v.user.includes("@")) {
+          setOnboarding(true);
+          show("profile");
+        }
       })
       .catch(() => set({ offline: true }));
     window.onhashchange = () => {
       route(location.hash);
+      error("");
       show("");
       open(false);
       window.scrollTo(0, 0);
@@ -420,7 +444,7 @@ function App() {
       docs = [],
       preferences = [],
     } = data;
-  const demo = user.startsWith("demo-"),
+  const demo = !user.includes("@"),
     name = profile.Name || user.split("@")[0],
     picture = data.avatar || (demo ? "/avatar.jpg" : ""),
     avatar = picture ? (
@@ -428,7 +452,7 @@ function App() {
     ) : (
       <b className="avatar">{name[0]?.toUpperCase()}</b>
     );
-  if (missing || (page === 15 && !admin))
+  if ((!mode && missing) || (page === 15 && !admin))
     return (
       <main>
         <h1>404 · Page not found</h1>
@@ -538,7 +562,7 @@ function App() {
     const values = Object.values(profile).join(",").toLowerCase();
     for (const v of [o.place, o.skill, o.fund])
       if (
-        values.includes(v.toLowerCase()) ||
+        (typeof v === "string" && v.length > 0 && values.includes(v.toLowerCase())) ||
         preferences.includes(v) ||
         (v === "Fully funded" && preferences.includes(prefs[0]))
       )
@@ -559,7 +583,7 @@ function App() {
   const matched = all
     .filter(
       (o) =>
-        o.days >= 0 &&
+        o.days >= 0 && !o.closed && (!o.expires || o.expires > now) &&
         (!o.match || o.match.score >= 50) &&
         (!goals.length || goals.includes(o.type)) &&
         (!preferences.includes(prefs[0]) || o.fund === "Fully funded"),
@@ -570,7 +594,7 @@ function App() {
     deadlines = all
       .filter(
         (o) =>
-          o.date &&
+          o.date && !o.closed && (!o.expires || o.expires > now) &&
           o.days >= 0 &&
           (apps[o.id] === 0 || (!(o.id in apps) && saved.includes(o.id))),
       )
@@ -722,8 +746,31 @@ function App() {
       })}
     </section>
   );
+  async function exportDeadlines() {
+    try {
+      await queue;
+      const { calendar } = await api("calendar");
+      if (!calendar) return error("No upcoming live deadlines to export.");
+      const url = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "nesvist-deadlines.ics";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (e) {
+      error(e.message);
+    }
+  }
   const opportunities = (
     <section className="list">
+      {page === 8 && !demo && deadlines.some(o => o.live) && (
+        <>
+          <button className="primary" onClick={exportDeadlines}>
+            <CalendarDays /> Export deadlines (.ics)
+          </button>
+          <p>Import this file into your calendar for a reminder one day before each live deadline. Export again when dates change.</p>
+        </>
+      )}
       {page === 18 && (
         <p>
           Explore remote and on-site internships worldwide. Check each
@@ -768,7 +815,7 @@ function App() {
       {visible.map(card)}
       {!visible.length && (
         <p>
-          {page === 18 || filter === 4
+          {hash === "#matches" && all.length ? "No close matches yet. Explore other openings or update your profile." : page === 18 || filter === 4
             ? "No current internships to show. Check back after the next search."
             : "No opportunities here yet."}{" "}
           {link(1, "Explore all")}
@@ -809,6 +856,7 @@ function App() {
         tracking,
         apps,
         matched,
+        alternatives: all.filter(o => o.live && !o.closed && o.days >= 0 && (!o.expires || o.expires > now)),
         bookmarks,
         deadlines,
         go,
@@ -1087,13 +1135,6 @@ function App() {
     typeof modal === "object" && modal
       ? all.find((r) => r.id === modal.id) || modal
       : null;
-  const auth = {
-    signin: "Sign In",
-    signup: "Create account",
-    forgot: "Forgot password",
-    reset: "Reset password",
-    verify: "Verify email",
-  };
   const dialog = o ? (
     <>
       {logo(o)}
@@ -1312,7 +1353,7 @@ function App() {
         }
       }}
     >
-      <h2>{auth[modal]}</h2>
+
       {db.google && (
         <div key={modal} className="google-option">
           <div id="google">Loading Google sign-in…</div>
@@ -1350,7 +1391,7 @@ function App() {
       <button className="primary">
         {["signup", "forgot"].includes(modal)
           ? "Send verification code"
-          : auth[modal]}
+          : authTitles[modal]}
       </button>
 
       {modal === "signin" && (
@@ -1358,12 +1399,6 @@ function App() {
           Forgot password?
         </button>
       )}
-      <button
-        type="button"
-        onClick={() => show(modal === "signin" ? "signup" : "signin")}
-      >
-        {modal === "signin" ? "Create account" : "Sign In"}
-      </button>
     </form>
   );
   const landing = (
@@ -1371,7 +1406,20 @@ function App() {
   );
   return (
     <>
-      {isPublic ? (
+      {onboarding && modal === "profile" ? (
+        <main className="profile-setup">
+          <div className="setup-wrap">
+            <div className="row">
+              <Brand />
+              <button onClick={() => show("")}>Go to dashboard <ArrowRight /></button>
+            </div>
+            <progress aria-label="Profile setup" max={steps.length} value={step+1} />
+            <div className="setup-form" key={step}>{dialog}</div>
+          </div>
+        </main>
+      ) : mode ? (
+        <AuthPage mode={mode}>{dialog}</AuthPage>
+      ) : isPublic ? (
         landing
       ) : (
         <>
@@ -1512,7 +1560,7 @@ function App() {
           </div>
         </>
       )}
-      {modal && (
+      {!mode && !onboarding && modal && (
         <div className="overlay" onClick={() => show("")}>
           <section role="dialog" onClick={(e) => e.stopPropagation()}>
             <button className="close" onClick={() => show("")}>

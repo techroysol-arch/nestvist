@@ -9,9 +9,9 @@ const port = Number(process.env.PORT || 3000),
 app.listen(port, host, (error) => {
   if (error) throw error;
   console.log(`NESVIST on http://${host}:${port}`);
-  if (!process.env.NESVIST_DB)
+  if (!process.env.NESVIST_PG_URL && !process.env.NESVIST_DB)
     console.warn("NESVIST_DB is not set. Data is in a temporary folder.");
-  if (!process.env.SMTP_URL)
+  if (!process.env.NESVIST_PG_URL && !process.env.SMTP_URL)
     console.warn("SMTP_URL is not set. New users will not receive codes.");
   if (!process.env.PAYSTACK_SECRET_KEY)
     console.warn("PAYSTACK_SECRET_KEY is not set. Users cannot buy credits.");

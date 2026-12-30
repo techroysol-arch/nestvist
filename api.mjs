@@ -1,3 +1,4 @@
+import { deadlineCalendar } from "./server/calendar.mjs";
 import { accountFor } from "./server/supabase.mjs";
 import { rows } from "./src/examples.js";
 import express from "express";
@@ -104,7 +105,11 @@ api.post("/:action", async (req, res) => {
   const bearer = req.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   let u;
   if (postgres && bearer) {
-    u = await accountFor(bearer);
+    try {
+      u = await accountFor(bearer);
+    } catch {
+      return res.status(503).json({ error: "Account service unavailable. Please retry." });
+    }
     if (!u) return res.status(401).json({ error: "Please sign in again." });
   } else if (token) {
     u = await sql("SELECT * FROM users WHERE token=? AND expires>?").get(
@@ -287,6 +292,12 @@ api.post("/:action", async (req, res) => {
       });
     }
     const admin = u.email === env.ADMIN_EMAIL?.trim().toLowerCase();
+    if (a === "calendar") {
+      if (!u.email.includes("@")) return fail("Sign in to export deadlines.");
+      const data = JSON.parse(u.data);
+      const { list } = await catalog(u.email, data, admin);
+      return res.json({ calendar: deadlineCalendar(list, data) });
+    }
     if (a === "save") {
       if (
         postgres &&
@@ -317,10 +328,19 @@ api.post("/:action", async (req, res) => {
         if (b.saved?.some((id) => !shown.has(id)))
           return fail("Only visible opportunities can be saved.");
       }
-      await sql("UPDATE users SET data=? WHERE email=?").run(
-        JSON.stringify(b),
-        u.email,
+      const prior = JSON.parse(u.data);
+      const rematch = ["profile", "goals", "preferences"].some(
+        field => JSON.stringify(prior[field]) !== JSON.stringify(b[field]),
       );
+      if (rematch) {
+        await transaction(async () => {
+          await sql("UPDATE users SET data=?, matchkey=NULL WHERE email=?")
+            .run(JSON.stringify(b), u.email);
+          await sql("DELETE FROM matches WHERE email=?").run(u.email);
+        });
+      } else {
+        await sql("UPDATE users SET data=? WHERE email=?").run(JSON.stringify(b), u.email);
+      }
       return res.json({});
     }
     if (["publish", "unpublish", "review"].includes(a)) {

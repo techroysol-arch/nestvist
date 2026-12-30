@@ -21,6 +21,29 @@ export function problem(data) {
     (apps !== undefined && !isObject(apps))
   )
     return "Invalid profile";
+  if (
+    apps &&
+    Object.entries(apps).some(
+      ([id, stage]) =>
+        !/^(0|[1-9]\d*)$/.test(id) ||
+        !Number.isInteger(stage) ||
+        stage < 0 ||
+        stage > 5,
+    )
+  )
+    return "Invalid application status";
+  if (
+    docs &&
+    (docs.some(
+      (d) =>
+        typeof d.name !== "string" ||
+        !d.name ||
+        !Number.isSafeInteger(d.size) ||
+        d.size < 0,
+    ) ||
+      docs.reduce((total, d) => total + d.size, 0) > 8000000)
+  )
+    return "Invalid document or 8 MB total exceeded";
   // SVG is left out because it can carry scripts.
   if (
     avatar &&

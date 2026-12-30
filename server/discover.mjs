@@ -91,7 +91,7 @@ const SCHEMA = {
 export const activeUsers = async () =>
   (
     await sql(
-      "SELECT email,data FROM users WHERE email NOT LIKE 'demo-%' AND expires>?",
+      "SELECT email,data FROM users WHERE email LIKE '%@%' AND expires>?",
     ).all(Date.now() - 30 * DAY)
   ).map((u) => ({ email: u.email, data: JSON.parse(u.data || "{}") }));
 

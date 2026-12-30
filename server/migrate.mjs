@@ -1,4 +1,5 @@
 // Run once against an empty, already migrated Supabase schema. Never copy secrets.
+import { postgresTLS } from "./postgres-tls.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -103,7 +104,7 @@ if (
   const client = apply
     ? new pg.Client({
         connectionString: process.env.NESVIST_PG_URL,
-        ssl: { rejectUnauthorized: true },
+        ssl: postgresTLS(process.env.NESVIST_PG_URL),
       })
     : null;
   try {

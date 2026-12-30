@@ -1,3 +1,4 @@
+import { postgresTLS } from "./postgres-tls.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync } from "node:fs";
 import pg from "pg";
@@ -26,7 +27,7 @@ const pool = postgres
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 10000,
       allowExitOnIdle: true,
-      ssl: { rejectUnauthorized: true },
+      ssl: postgresTLS(process.env.NESVIST_PG_URL),
     })
   : null;
 pool?.on("error", (e) => console.error("Database connection lost", e.code));

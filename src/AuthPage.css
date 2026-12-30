@@ -1,0 +1,200 @@
+main.auth-page {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: white;
+  color: #081c46;
+}
+.auth-art {
+  background:
+    linear-gradient(#03091e 1%, transparent 45%),
+    url("/vista-poster.jpg") center bottom / 100% auto no-repeat,
+    #020717;
+  background-blend-mode: normal;
+  padding: 12vh 5vw;
+  color: white;
+  font-size: clamp(46px, 5vw, 100px);
+  line-height: 1.04;
+  letter-spacing: -0.065em;
+  font-weight: 650;
+  position: relative;
+  isolation: isolate;
+}
+.auth-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(#bddaff66 1px, transparent 1.5px) 20px 30px / 93px 117px,
+    radial-gradient(#ffffff55 0.8px, transparent 1.3px) 0 0 / 147px 71px;
+  mask-image: linear-gradient(black, transparent 75%);
+}
+.auth-art em {
+  margin: 0;
+  padding: 0;
+  color: #91dbff;
+  font:
+    italic 1.06em/1 Georgia,
+    serif;
+  background: none;
+}
+.auth-content {
+  display: flex;
+  flex-direction: column;
+  padding: 5vh 5vw;
+  gap: 42px;
+}
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.auth-page a {
+  padding: 0;
+}
+.auth-body {
+  width: min(100%, 420px);
+  margin: auto;
+}
+.auth-body h1 {
+  font-size: clamp(36px, 3.5vw, 52px);
+  letter-spacing: -0.06em;
+}
+.auth-page p {
+  font-size: 16px;
+  color: #586a84;
+  line-height: 1.55;
+  margin: 12px 0 28px;
+}
+.auth-page form {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+}
+.auth-page form :is(input, button) {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.auth-page form input {
+  border: 1px solid #cfd9e8;
+  padding: 0 16px;
+  background: white;
+}
+.auth-page label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+.auth-google {
+  border: 1px solid #cfd9e8;
+}
+.auth-body .auth-switch,
+.auth-legal {
+  text-align: center;
+  font-size: 14px;
+  margin: 16px 0 0;
+}
+.auth-switch a {
+  color: #1954e0;
+}
+.auth-legal {
+  color: #586a84;
+  font-size: 13px;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #586a84;
+  margin: 6px 0;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  height: 1px;
+  background: #dee5ef;
+  flex: 1;
+}
+@media (max-width: 800px) {
+  main.auth-page {
+    grid-template-columns: 1fr;
+  }
+  .auth-art {
+    display: none;
+  }
+  .auth-content {
+    padding: 32px 6vw;
+    background: linear-gradient(#eef6ff, white 32%);
+  }
+  .auth-top img {
+    width: 122px;
+  }
+}
+main.profile-setup {
+  margin: 0;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 32px 6vw 64px;
+  background: linear-gradient(#edf5ff, white 45%);
+}
+.setup-wrap {
+  width: min(100%, 740px);
+  margin: auto;
+}
+.setup-wrap .brand {
+  margin: 0;
+  padding: 0;
+}
+.setup-wrap .brand img {
+  width: min(33vw, 150px);
+}
+.setup-wrap progress {
+  width: 100%;
+  height: 6px;
+  margin: 32px 0;
+}
+.setup-form {
+  display: grid;
+  gap: 18px;
+}
+.setup-form h2 {
+  font-size: clamp(30px, 4vw, 46px);
+  letter-spacing: -0.05em;
+}
+.setup-form > small {
+  color: #1756cc;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.setup-form label {
+  margin: 0;
+  min-width: 0;
+}
+.setup-form input {
+  width: 100%;
+  min-height: 46px;
+  font-size: 16px;
+}
+.setup-form .picture {
+  flex-wrap: wrap;
+}
+.setup-form .option {
+  margin: 0;
+  background: white;
+}
+.setup-form .option:has(svg) {
+  color: #124bc6;
+  background: #eff6ff;
+  border-color: #719afa;
+}
+.setup-form .row:last-child {
+  margin-top: 12px;
+}
