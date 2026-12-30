@@ -692,3 +692,43 @@ nav {
     flex-wrap: nowrap;
   }
 }
+
+.scholarship-feature {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  margin-top: 24px;
+  border: 1px solid #cddfff;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #eaf3ff, #fff);
+}
+.scholarship-feature > svg {
+  width: 44px;
+  height: 44px;
+  color: #2255dc;
+  padding: 9px;
+  background: white;
+  border-radius: 12px;
+}
+.scholarship-feature button:first-of-type {
+  display: grid;
+  justify-content: start;
+  gap: 4px;
+  text-align: left;
+  padding: 0;
+}
+.overview .scholarship-feature small {
+  color: #214cc8;
+  font-size: 11px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.scholarship-feature strong { font-size: 17px; }
+.scholarship-feature span { font-size: 13px; color: #475877; }
+@media (max-width: 1050px) {
+  .scholarship-feature { grid-template-columns: auto 1fr; gap: 8px 12px; }
+  .scholarship-feature .link { grid-column: 2; justify-self: start; padding: 0; }
+}

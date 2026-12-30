@@ -14,20 +14,15 @@ export async function catalog(email, data, admin, action = "", body = {}) {
   // Imported jobs are free to open, so they are ranked apart from the rest.
   // They never fill a user's match slots or count as something to pay for.
   const own = live.filter((r) => !r.source);
-  // Keep a path into internships even when higher scoring jobs fill the feed.
-  // Reserve two existing slots in each pool without changing the display order.
+  // Keep scholarships and internships discoverable within the existing cap.
   function ranked(group) {
-    const picks = new Set(
-      group
-        .filter(
-          (r) =>
-            r.type === 4 &&
-            !r.closed &&
-            (!r.date || r.date + 86400000 >= Date.now()),
-        )
-        .slice(0, 2),
-    );
-    return [...picks, ...group.filter((r) => !picks.has(r))];
+    const now = Date.now();
+    const open = group.filter(r => !r.closed && (!r.expires || r.expires > now)
+      && (!r.date || r.date + 86400000 >= now));
+    const picks = new Set([0, 4].flatMap(type =>
+      open.filter(r => r.type === type).slice(0, 2),
+    ));
+    return [...picks, ...group.filter(r => !picks.has(r))];
   }
   const rank = new Map(
     [own, live.filter((r) => r.source)].flatMap((group) =>

@@ -111,3 +111,17 @@ test("live internships remain discoverable within the match cap", async () => {
     assert.equal(list.filter(r=>r.type===4 && r.locked && !r.url).length,2);
   }
 });
+
+test("scholarships stay discoverable when a full set of jobs scores higher", async () => {
+  sql("DELETE FROM listings").run();
+  for (let i = 0; i < 14; i++) {
+    const type = i < 12 ? 1 : 0;
+    const info = { title: type ? "Developer" : "Scholarship", type, org: "Team", live: true, url: "https://example.org/" + i };
+    sql("INSERT INTO listings(info,seen) VALUES(?,?)").run(JSON.stringify(info), Date.now());
+  }
+  for (const email of ["demo-123", "student@example.org"]) {
+    const { list } = await catalog(email, { goals: [1] }, false);
+    assert.equal(list.length, 10);
+    assert.equal(list.filter(r => r.type === 0 && r.locked && !r.url).length, 2);
+  }
+});

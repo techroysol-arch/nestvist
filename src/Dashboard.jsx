@@ -3,6 +3,7 @@ import {
   Award,
   BriefcaseBusiness,
   ClipboardList,
+  GraduationCap,
   FileCheck2,
   Send,
   Sparkles,
@@ -81,7 +82,12 @@ export default function Dashboard({
   const suggestions = matched.filter(
     (item) => item.live || item.title !== "Google for Startups Accelerator",
   );
-  const recommendations = suggestions.length ? suggestions : alternatives;
+  const scholarships = alternatives.filter(o => o.type === 0);
+  const pool = suggestions.length ? suggestions : alternatives;
+  const recommendations = pool.slice(0, 3);
+  const award = pool.find(o => o.live && o.type === 0);
+  if (award && !recommendations.includes(award)) recommendations[2] = award;
+  const featured = scholarships.find(o => !recommendations.includes(o)) || scholarships[0];
   const goalMatch = matched.filter((o) => o.score >= 80).length;
   const total = tracking.length;
   const reports = ["Preparing", "Applied", "Under Review"];
@@ -145,6 +151,19 @@ export default function Dashboard({
             </div>
           </div>
         </div>
+        {featured && (
+          <div className="scholarship-feature">
+            <GraduationCap aria-hidden="true" />
+            <button onClick={() => show(featured)}>
+              <small>Scholarship spotlight</small>
+              <strong>{featured.title}</strong>
+              <span>{featured.org} · {featured.place}</span>
+            </button>
+            <button className="link" onClick={() => go(categoryPages[0])}>
+              View {scholarships.length} {scholarships.length === 1 ? "scholarship" : "scholarships"} <ArrowRight />
+            </button>
+          </div>
+        )}
         <div className="block-title">
           <h2>{suggestions.length ? "Recommended for You" : "Explore open opportunities"}</h2>
           <button onClick={() => go(1)}>View all</button>
@@ -153,7 +172,7 @@ export default function Dashboard({
           <p>No close matches yet. These openings are outside your current preferences. <button className="link" onClick={edit}>Update profile</button></p>
         )}
         <div className="rec-grid">
-          {recommendations.slice(0, 3).map((o) => (
+          {recommendations.map((o) => (
             <article className="panel recommendation" key={o.id}>
               <div className="rec-head">
                 {logo(o)}
@@ -198,7 +217,7 @@ export default function Dashboard({
         <small className="disclaimer">
           {matching
             ? "Updating matches…"
-            : recommendations.slice(0, 3).some((o) => !o.live)
+            : recommendations.some((o) => !o.live)
               ? "Sample listings · Dates and availability are unverified."
               : "Confirm deadlines and eligibility with each provider."}
         </small>
