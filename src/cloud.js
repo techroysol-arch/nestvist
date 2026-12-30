@@ -2,7 +2,11 @@ import { createClient } from "@supabase/supabase-js";
 
 import { publicAuth } from "./publicAuth";
 
-const hosted = location.origin === "https://nestvist.vercel.app";
+const hosted = [
+  "https://nesvist.com",
+  "https://www.nesvist.com",
+  "https://nestvist.vercel.app",
+].includes(location.origin);
 const configured = import.meta.env.VITE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const defaults = hosted && !configured ? publicAuth : null;
 const url = import.meta.env.VITE_SUPABASE_URL || defaults?.url;
