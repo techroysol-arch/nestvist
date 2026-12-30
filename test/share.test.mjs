@@ -252,9 +252,11 @@ test("each person can have ten suggestions waiting", async () => {
 
 test("live access and guidance share credits and require explicit spending", async () => {
   const member = account("limits@example.com");
-  for (let i = 0; i < 12; i++) await boss("publish", entry("Offer" + i));
+  const { publishListing } = await import("../server/share.mjs");
+  for (let i = 0; i < 22; i++)
+    assert.equal((await publishListing(entry("Offer" + i))).error, undefined);
   const { list, access } = await member("load");
-  assert.equal(list.length, 10);
+  assert.equal(list.length, 20);
   assert.ok(list.every((r) => r.locked && !r.url));
   assert.ok((await member("save", { apps: { [list[0].id]: 0 } })).error);
   for (const r of list.slice(0, 3))
@@ -267,7 +269,7 @@ test("live access and guidance share credits and require explicit spending", asy
     (await member("expand", { limit: access.limit, cost: 1 })).access.credits,
     0,
   );
-  assert.ok((await member("load")).list.length > 10);
+  assert.ok((await member("load")).list.length > 20);
   assert.ok((await member("assist", { cost: 1, prompt: "Help" })).error);
   const other = account("help@example.com");
   assert.ok((await other("assist", { prompt: "Help" })).error);

@@ -8,6 +8,6 @@ export const PACKS = [
   { id: "pro", credits: 40, price: 1800 },
 ];
 
-export const FREE_MATCHES = 10;
+export const FREE_MATCHES = 20;
 export const EXTRA_MATCHES = 5;
 export const FREE_APPLICATIONS = 3;

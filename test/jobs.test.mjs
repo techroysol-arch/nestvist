@@ -91,37 +91,37 @@ test("imported jobs do not use up match slots", async () => {
     sql("INSERT INTO listings(info,url,seen) VALUES(?,?,?)").run(
       JSON.stringify({ title: "design " + i, org: "O", type: 1, live: true, date: null, place: "Remote", fund: "", url: "https://x.example/" + i, ...extra }),
       "https://x.example/" + i, Date.now());
-  for (let i = 0; i < 12; i++) add(i, { title: "Award " + i, type: 0 });
-  for (let i = 20; i < 40; i++) add(i, { source: "Himalayas" });
+  for (let i = 0; i < 22; i++) add(i, { title: "Award " + i, type: 0 });
+  for (let i = 30; i < 50; i++) add(i, { source: "Himalayas" });
   const data = { profile: { Interests: "design" }, goals: [1] };
   const { list, access } = (await catalog("a@b.co", data, false));
   const count = (f) => list.filter(f).length;
-  assert.deepEqual([count((l) => !l.source), count((l) => l.source), access.hidden], [10, 10, 2]);
+  assert.deepEqual([count((l) => !l.source), count((l) => l.source), access.hidden], [20, 20, 2]);
 });
 
 test("live internships remain discoverable within the match cap", async () => {
   sql("DELETE FROM listings").run();
-  for (let i = 0; i < 14; i++) {
-    const info = { title: i < 12 ? "Developer" : "Research Intern", type: 1, org: "Team", live: true, url: "https://example.org/" + i };
+  for (let i = 0; i < 24; i++) {
+    const info = { title: i < 22 ? "Developer" : "Research Intern", type: 1, org: "Team", live: true, url: "https://example.org/" + i };
     sql("INSERT INTO listings(info,seen) VALUES(?,?)").run(JSON.stringify(info),Date.now());
   }
   for (const email of ["demo-123","student@example.com"]) {
     const {list} = (await catalog(email,{goals:[1]},false));
-    assert.equal(list.length,10);
+    assert.equal(list.length,22);
     assert.equal(list.filter(r=>r.type===4 && r.locked && !r.url).length,2);
   }
 });
 
 test("scholarships stay discoverable when a full set of jobs scores higher", async () => {
   sql("DELETE FROM listings").run();
-  for (let i = 0; i < 14; i++) {
-    const type = i < 12 ? 1 : 0;
+  for (let i = 0; i < 24; i++) {
+    const type = i < 22 ? 1 : 0;
     const info = { title: type ? "Developer" : "Scholarship", type, org: "Team", live: true, url: "https://example.org/" + i };
     sql("INSERT INTO listings(info,seen) VALUES(?,?)").run(JSON.stringify(info), Date.now());
   }
   for (const email of ["demo-123", "student@example.org"]) {
     const { list } = await catalog(email, { goals: [1] }, false);
-    assert.equal(list.length, 10);
+    assert.equal(list.length, 22);
     assert.equal(list.filter(r => r.type === 0 && r.locked && !r.url).length, 2);
   }
 });

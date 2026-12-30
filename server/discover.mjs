@@ -13,7 +13,7 @@ export const KINDS = [
   {
     kind: "Scholarship",
     type: 0,
-    find: "scholarships and funded degree or research places",
+    find: "scholarships and funded undergraduate, masters or PhD degree places, excluding standalone research jobs and non-degree fellowships",
   },
   { kind: "Fellowship", type: 3, find: "fellowship programmes" },
   {
@@ -30,7 +30,7 @@ export const KINDS = [
   {
     kind: "Grant",
     type: 2,
-    find: "grants and funding for founders, nonprofits, researchers and creatives",
+    find: "project grants and funding for founders, nonprofits, researchers and creatives, excluding fellowships",
   },
   {
     kind: "Travel",
@@ -227,8 +227,8 @@ export async function searchRegion(
   const { json, sources } = await ask({
     search: true,
     schema: SCHEMA,
-    timeout: 300000,
-    instructions: `Today is ${today}. Search the web for ${find}. Focus on ones based in ${region}, or open to people from there. Return up to 12 that are open for applications now${type === 4 ? ". Only include individual internship vacancies accepting applications today" : " or opening within 60 days"}.
+    timeout: 245000,
+    instructions: `Today is ${today}. Search the web for ${find}. Focus on ones based in ${region}, or open to people from there. Return up to 12 that are open for applications now${type === 4 ? ". Only include individual internship vacancies accepting applications today" : ""}.
 Rules:
 - Only include opportunities you found in this search. Never fill gaps from memory.
 - url must be the provider's own https page for that one opportunity, not an aggregator, list page or homepage.

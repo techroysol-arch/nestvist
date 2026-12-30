@@ -14,21 +14,21 @@ export async function catalog(email, data, admin, action = "", body = {}) {
   // Imported jobs are free to open, so they are ranked apart from the rest.
   // They never fill a user's match slots or count as something to pay for.
   const own = live.filter((r) => !r.source);
-  // Keep scholarships and internships discoverable within the existing cap.
-  function ranked(group) {
+  // Give each category its own allowance. Extra slots apply once across
+  // categories, in score order. Expired listings come last.
+  function ranks(group) {
     const now = Date.now();
-    const open = group.filter(r => !r.closed && (!r.expires || r.expires > now)
-      && (!r.date || r.date + 86400000 >= now));
-    const picks = new Set([0, 4].flatMap(type =>
-      open.filter(r => r.type === type).slice(0, 2),
-    ));
-    return [...picks, ...group.filter(r => !picks.has(r))];
+    const closed = r => Boolean(r.closed || (r.expires && r.expires <= now)
+      || (r.date && r.date + 86400000 < now));
+    const counts = new Map();
+    let overflow = FREE_MATCHES;
+    return group.sort((a,b) => Number(closed(a)) - Number(closed(b))).map(r => {
+      const index = counts.get(r.type) || 0;
+      counts.set(r.type, index + 1);
+      return [r.id, index < FREE_MATCHES ? index : overflow++];
+    });
   }
-  const rank = new Map(
-    [own, live.filter((r) => r.source)].flatMap((group) =>
-      ranked(group).map((r, i) => [r.id, i]),
-    ),
-  );
+  const rank = new Map([...ranks(own), ...ranks(live.filter(r => r.source))]);
   if (demo)
     return {
       list: [

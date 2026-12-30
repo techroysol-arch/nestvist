@@ -133,7 +133,7 @@ const faq = [
   [
     Sparkles,
     "What can I do for free?",
-    `Each account starts with ${FREE_MATCHES} live match slots, ${FREE_APPLICATIONS} application unlocks and ${FREE_CREDITS} credits. One credit adds ${EXTRA_MATCHES} match slots or pays for one more unlock, one AI response or one CV draft. You can buy more credits when you run out.`,
+    `Each account starts with ${FREE_MATCHES} live match slots per category, ${FREE_APPLICATIONS} application unlocks and ${FREE_CREDITS} credits. One credit adds ${EXTRA_MATCHES} match slots or pays for one more unlock, one AI response or one CV draft. You can buy more credits when you run out.`,
   ],
 ];
 

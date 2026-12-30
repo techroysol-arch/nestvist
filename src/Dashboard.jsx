@@ -11,39 +11,6 @@ import {
 } from "lucide-react";
 import "./Dashboard.css";
 
-function ScoreChart({ items }) {
-  const scores = items.map((o) => o.score).reverse();
-  if (scores.length < 2) return null;
-  const min = Math.min(...scores);
-  const range = Math.max(1, Math.max(...scores) - min);
-  const points = scores.map((n, i) => [
-    (i * 120) / (scores.length - 1),
-    44 - ((n - min) * 38) / range,
-  ]);
-  const line = points.reduce((path, [x, y], i) => {
-    if (!i) return "M0 " + y;
-    const mid = (x + points[i - 1][0]) / 2;
-    return path + ` C${mid} ${points[i - 1][1]} ${mid} ${y} ${x} ${y}`;
-  }, "");
-  return (
-    <svg
-      className="score-line"
-      viewBox="0 0 120 58"
-      role="img"
-      aria-label="Match scores ranked from lowest to highest"
-    >
-      <defs>
-        <linearGradient id="score-fill" x2="0" y2="1">
-          <stop stopColor="#7045fa" stopOpacity=".26" />
-          <stop offset="1" stopColor="#7045fa" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={line + " V58 H0Z"} fill="url(#score-fill)" />
-      <path d={line} fill="none" stroke="#6036ef" strokeWidth="2.5" />
-    </svg>
-  );
-}
-
 export default function Dashboard({
   name,
   avatar,
@@ -88,16 +55,22 @@ export default function Dashboard({
   const award = pool.find(o => o.live && o.type === 0);
   if (award && !recommendations.includes(award)) recommendations[2] = award;
   const featured = scholarships.find(o => !recommendations.includes(o)) || scholarships[0];
-  const goalMatch = matched.filter((o) => o.score >= 80).length;
-  const total = tracking.length;
-  const reports = ["Preparing", "Applied", "Under Review"];
+
+
+  const reports = ["Preparing", "Applied", "Under Review", "Interviews"];
   return (
     <div className="overview">
       <div className="overview-main">
-        <h2>Application Progress</h2>
-        <div className="report-grid">
+        <div className="dashboard-intro">
+          <h2>Application Progress</h2>
+          <div>
+            <button onClick={() => go(7)}>{bookmarks.length} saved</button>
+            <button onClick={() => go("matches")}>{matched.length} matches <ArrowRight /></button>
+          </div>
+        </div>
+        <div className="report-grid stage-grid">
           {reports.map((title, i) => {
-            const Icon = [ClipboardList, Send, FileCheck2][i];
+            const Icon = [ClipboardList, Send, FileCheck2, BriefcaseBusiness][i];
             return (
               <button
                 key={title}
@@ -111,45 +84,9 @@ export default function Dashboard({
                   </i>
                 </div>
                 <strong>{counts[i]}</strong>
-                <small>
-                  <b>{total ? Math.round((counts[i] * 100) / total) : 0}%</b> of{" "}
-                  {total} applications
-                </small>
-                <span>
-                  View report <ArrowRight />
-                </span>
               </button>
             );
           })}
-        </div>
-        <div className="insight-row">
-          <div>
-            <h2>Interviews</h2>
-            <button className="panel interview tone0" onClick={() => report(3)}>
-              <i>
-                <BriefcaseBusiness />
-              </i>
-              <span>Interview or assessment</span>
-              <strong>{counts[3]}</strong>
-              <u>View interviews</u>
-            </button>
-          </div>
-          <div>
-            <h2>Opportunity Overview</h2>
-            <div className="overview-stats">
-              <button className="panel" onClick={() => go(7)}>
-                <small>Saved</small>
-                <strong>{bookmarks.length}</strong>
-                <span>View saved</span>
-              </button>
-              <button className="panel" onClick={() => go("matches")}>
-                <small>Matched opportunities</small>
-                <strong>{matched.length}</strong>
-                <span>{goalMatch} at 80% or higher</span>
-                <ScoreChart items={matched} />
-              </button>
-            </div>
-          </div>
         </div>
         {featured && (
           <div className="scholarship-feature">

@@ -732,3 +732,74 @@ nav {
   .scholarship-feature { grid-template-columns: auto 1fr; gap: 8px 12px; }
   .scholarship-feature .link { grid-column: 2; justify-self: start; padding: 0; }
 }
+
+/* Keep the header and the overview on one centered reading column. */
+.workspace:has(.overview) {
+  --inset: clamp(18px, 5vw, 88px);
+  background: #f7f9fc;
+}
+.workspace:has(.overview) :is(header, main) {
+  width: 100%;
+  max-width: calc(1080px + 2 * var(--inset));
+  margin-inline: auto;
+}
+.workspace .overview {
+  grid-template-columns: minmax(0, 1fr);
+  --space: clamp(16px, 1.7vw, 26px);
+  gap: 42px;
+  padding-block: 18px 58px;
+}
+.overview :is(.panel, .scholarship-feature, section) {
+  border-radius: 9px;
+  border-color: #e2e8f2;
+  padding: clamp(16px, 1.6vw, 26px);
+  box-shadow: 0 3px 10px #182f5504;
+}
+.dashboard-intro, .dashboard-intro div, .dashboard-intro button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.dashboard-intro { flex-direction: column; margin-bottom: 22px }
+.dashboard-intro h2 { font-size: clamp(24px, 2vw, 32px) }
+.dashboard-intro button { color: #3653bc; gap: 6px }
+.dashboard-intro svg { width: 16px }
+.overview .stage-grid:first-of-type, .overview .stage-grid {
+  grid-template-columns: repeat(4, minmax(0,1fr));
+}
+.overview .stage-grid .report {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  min-height: 0;
+}
+.stage-grid .report-title { flex-direction: column-reverse; gap: 10px }
+.overview .stage-grid .report i { display: grid; position: static }
+.stage-grid .tone3 { --tone: #2461e7; --tint: #edf4ff }
+.overview .stage-grid .report strong { margin: 0; font-size: 28px }
+.overview .scholarship-feature { margin: 32px 0 44px }
+.overview-main .block-title { margin: 38px 0 20px; justify-content: center; gap: 20px }
+.overview .recommendation { align-items: center; text-align: center; gap: 12px }
+.recommendation :is(.rec-head,.rec-score,.details) { width: 100% }
+.overview .rec-title { text-align: center; overflow-wrap: anywhere }
+.overview .rec-tags { justify-content: center }
+.overview .disclaimer { display: block; text-align: center; margin-top: 18px }
+@media(min-width:681px) {
+  .overview aside {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 16px var(--space);
+    text-align: center;
+  }
+  .overview aside .block-title { grid-area: 1 / 2; margin: 0; justify-content: center; gap: 14px }
+  .overview aside .strength { grid-area: 2 / 1; margin: 0 }
+  .overview aside .due { grid-area: 2 / 2; margin: 0 }
+  .overview aside .coach { grid-column: 1 / -1; margin-top: 12px }
+}
+@media(max-width: 800px) {
+  .overview .stage-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+  .overview .rec-grid { grid-template-columns: minmax(0,1fr) }
+  .overview .stage-grid .report { padding: 16px 6px }
+}

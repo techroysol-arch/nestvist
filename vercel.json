@@ -1,4 +1,5 @@
 {
+  "functions": { "api/refresh.mjs": { "maxDuration": 300 } },
   "framework": "vite",
   "buildCommand": "node build-vercel.mjs",
   "outputDirectory": "dist",

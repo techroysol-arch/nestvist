@@ -1,3 +1,4 @@
+import { FREE_MATCHES } from "../server/plans.mjs";
 import AuthPage from "./AuthPage";
 import { authMode, authTitles } from "./authRoutes";
 import { cloud, sessionHeaders, vault } from "./cloud";
@@ -525,7 +526,7 @@ function App() {
   const allowance = access && (
     <div className="allowance">
       <span>
-        Top {access.limit} live matches · {access.remaining} free application
+        {FREE_MATCHES} matches per category{access.limit > FREE_MATCHES && " + " + (access.limit - FREE_MATCHES) + " extra"} · {access.remaining} free application
         unlocks left
       </span>
       <button onClick={() => show("credits")}>
@@ -539,7 +540,8 @@ function App() {
       )}
     </div>
   );
-  const all = list.map((listing) => {
+  const catalog = list.some(o => o.live) ? list.filter(o => o.live || saved.includes(o.id) || o.id in apps) : list;
+  const all = catalog.map((listing) => {
     const o = { ...listing };
     if (!o.live && o.title === "Clarendon Scholarship") o.date = null;
     if (o.live && typeof o.url === "string" && URL.canParse(o.url)) {
