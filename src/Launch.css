@@ -37,3 +37,11 @@
   display: block;
   line-height: 1.5;
 }
+
+.launch-notice {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  background: #081c46;
+  color: white;
+}

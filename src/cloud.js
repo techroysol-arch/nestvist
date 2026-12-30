@@ -1,7 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+import { publicAuth } from "./publicAuth";
+
+const hosted = location.origin === "https://nestvist.vercel.app";
+const configured = import.meta.env.VITE_SUPABASE_URL || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const defaults = hosted && !configured ? publicAuth : null;
+const url = import.meta.env.VITE_SUPABASE_URL || defaults?.url;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || defaults?.publishableKey;
 export const cloud =
   url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
 export async function sessionHeaders() {

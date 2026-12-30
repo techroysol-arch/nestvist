@@ -35,7 +35,7 @@ test("profile and filters", async ({ page: p }) => {
   await expect(p.locator("article").first()).toContainText("Spotify");
   await p.locator(".brand").first().click();
   await expect(p.locator("h1")).toContainText("Matched to You");
-  await p.getByText("Get Started").first().click();
+  await p.getByText("Sign Up", { exact: true }).first().click();
   await expect(p).toHaveURL(/#signup$/);
   await expect(p.getByRole("dialog")).toHaveCount(0);
   await expect(p.getByRole("heading", { name: "Create account" })).toBeVisible();
@@ -520,7 +520,7 @@ test("Google button works across signup and sign-in without sending a code", asy
     }),
   );
   await page.goto("http://127.0.0.1:5173/");
-  await page.getByText("Get Started").first().click();
+  await page.getByText("Sign Up", { exact: true }).first().click();
   const dialog = page.getByRole("main");
   await expect(
     dialog.getByRole("button", { name: "Continue with Google" }),
@@ -538,7 +538,7 @@ test("public site survives a missing API and blocks account actions", async ({
   );
   await page.goto("http://127.0.0.1:5173/");
   await expect(page.locator("h1")).toContainText("Matched to You");
-  await page.getByText("Get Started").first().click();
+  await page.getByText("Sign Up", { exact: true }).first().click();
   await expect(page.getByText("Retry connection")).toBeVisible();
   await page.getByText("Back to homepage").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -566,8 +566,12 @@ test("landing-only Vercel build needs no account APIs", async ({ page }) => {
     });
     await page.goto("http://127.0.0.1:" + server.address().port + "/");
     await expect(page.locator("h1")).toContainText("Matched to You");
-    await expect(page.getByText("Sign In", { exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "Preview matches" }).first().click();
+    if (await page.getByRole("button", { name: "Sign Up", exact: true }).count()) {
+      await page.getByRole("button", { name: "Sign Up", exact: true }).first().click();
+      await expect(page.getByRole("heading", {name: "Create account"})).toBeVisible();
+      await page.getByText("Back home").click();
+    }
+    await page.getByRole("button", { name: "Discover Opportunities", exact: true }).first().click();
     await expect(page.getByRole("dialog")).toContainText(
       "Sample opportunities",
     );

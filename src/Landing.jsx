@@ -569,6 +569,8 @@ function Globe({ all, show }) {
 }
 export default function Landing({
   launch = false,
+  accountAction,
+  signedIn = false,
   Brand,
   go,
   show,
@@ -621,13 +623,15 @@ export default function Landing({
   }, [hash]);
   function start() {
     open(false);
-    if (launch) go(1);
+    if (signedIn) go(1);
+    else if (accountAction) accountAction("signup");
+    else if (launch) go(1);
     else if (demo) show("signup");
     else go(0);
   }
   const cta = (
     <button className="primary" onClick={start}>
-      {launch ? "Preview matches" : demo ? "Get Started" : "Dashboard"}{" "}
+      {signedIn || (launch && !accountAction) ? "Preview matches" : demo ? "Sign Up" : "Dashboard"}{" "}
       <ArrowRight />
     </button>
   );
@@ -673,17 +677,18 @@ export default function Landing({
                 </button>
               ))}
             </div>
-            {demo && !launch && (
+            {demo && (!launch || accountAction) && !signedIn && (
               <button
                 onClick={() => {
                   open(false);
-                  show("signin");
+                  if (accountAction) accountAction("signin");
+                  else show("signin");
                 }}
               >
                 Sign In
               </button>
             )}
-            {cta}
+            {signedIn ? <button onClick={() => accountAction("signout")}>Sign Out</button> : cta}
             <button
               className="hamburger"
               aria-label="Toggle navigation"

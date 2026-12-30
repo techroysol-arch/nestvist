@@ -1,10 +1,13 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { ArrowRight, X } from "lucide-react";
 import "./index.css";
 import "./App.css";
 import Landing from "./Landing";
 import { rows } from "./examples";
 import "./Launch.css";
+import { cloud } from "./cloud";
+import AuthPage from "./AuthPage";
+import CloudLogin from "./CloudLogin";
 
 const examples = rows
   .map(([title, org, domain, type, place, fund, , skill], id) => ({
@@ -41,6 +44,47 @@ export default function Launch() {
   const [menu, open] = useState(false);
   const [items, setItems] = useState([]);
   const dialog = useRef(null);
+  const [hash, setHash] = useState(location.hash);
+  const [signedIn, setSignedIn] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!cloud) return;
+    function navigate() {
+      open(false);
+      setHash(location.hash);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", navigate);
+    const { data } = cloud.auth.onAuthStateChange((event, session) => {
+      setSignedIn(Boolean(session));
+      if (session && ["#signup", "#signin"].includes(location.hash)) {
+        history.replaceState(null, "", "/");
+        navigate();
+      }
+      if (event === "SIGNED_IN" || session)
+        setNotice("You’re signed in. Your dashboard isn’t available yet.");
+      if (event === "SIGNED_OUT") setNotice("");
+    });
+    return () => {
+      window.removeEventListener("hashchange", navigate);
+      data.subscription.unsubscribe();
+    };
+  }, []);
+  async function accountAction(action) {
+    if (action !== "signout") {
+      location.hash = action;
+      return;
+    }
+    const { error } = await cloud.auth.signOut({ scope: "local" });
+    if (error) setNotice("Sign-out failed. Please try again.");
+  }
+  if (cloud && !signedIn && (hash === "#signup" || hash === "#signin")) {
+    return (
+      <AuthPage mode={hash.slice(1)}>
+        <CloudLogin signup={hash === "#signup"} />
+      </AuthPage>
+    );
+  }
   function preview(page, org) {
     open(false);
     const choices = examples.filter((x) =>
@@ -52,12 +96,15 @@ export default function Launch() {
 
   return (
     <>
+      {notice && <p className="launch-notice" role="status">{notice}</p>}
       <Landing
+        accountAction={cloud ? accountAction : undefined}
+        signedIn={signedIn}
         {...{ Brand, menu, open }}
         launch
         demo
         all={examples}
-        hash={location.hash}
+        hash={hash}
         go={preview}
         show={(item) => {
           setItems([item]);
